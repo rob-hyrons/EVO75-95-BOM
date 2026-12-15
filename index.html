@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Securodoor Evo 95 BOM Cost &amp; Pricing Matrix</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body class="auth-locked">
+<div id="authGate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <form id="authForm" class="auth-card" autocomplete="off">
+    <div class="auth-brand">
+      <div class="brand-icon">RS</div>
+      <div>
+        <h2 id="authTitle">Securodoor Evo 95 BOM</h2>
+        <p>Enter password to access pricing &amp; matrix</p>
+      </div>
+    </div>
+    <div class="auth-input-wrap">
+      <input type="password" id="authPassword" placeholder="Enter password" autofocus required />
+      <button type="button" id="authToggleVisBtn" class="btn auth-vis-btn" title="Show/Hide password">Show</button>
+    </div>
+    <div id="authError" class="auth-error" aria-live="polite"></div>
+    <button type="submit" class="btn btn-primary auth-submit-btn">Unlock</button>
+  </form>
+</div>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">RS</div>
+      <div>
+        <h1>Securodoor Evo 95 BOM Cost &amp; Pricing Matrix</h1>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="file-badge" id="fileStatusBadge">
+        <span class="dot"></span>
+        <span id="fileStatusText">Waiting for Excel Workbook...</span>
+      </div>
+      <input type="file" id="excelInput" accept=".xlsx,.xls,.xlsm" style="display:none" />
+      <button class="btn btn-primary" id="importBtn">&#128194; Import Excel (.xlsx)</button>
+      <div class="zoom-controls" title="Scale the matrix table in/out or fit to window">
+        <button type="button" class="btn btn-dark btn-zoom" id="zoomOutBtn" title="Zoom Out (-10%)">&minus;</button>
+        <button type="button" class="btn btn-dark btn-zoom-pct" id="zoomResetBtn" title="Reset Zoom to 100%">100%</button>
+        <button type="button" class="btn btn-dark btn-zoom" id="zoomInBtn" title="Zoom In (+10%)">+</button>
+        <button type="button" class="btn btn-dark" id="fitPageBtn">&#9974; Fit to Page</button>
+      </div>
+      <button class="btn btn-dark" id="exportGridBtn">&#8681; Export Grid CSV</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="control-group">
+      <label>Display:</label>
+      <div class="segmented" id="priceViewToggle">
+        <button type="button" class="seg-btn active" data-view="bom">BOM Cost</button>
+        <button type="button" class="seg-btn" data-view="net">Net Cost</button>
+        <button type="button" class="seg-btn" data-view="retail">Retail Price</button>
+        <button type="button" class="seg-btn" data-view="mfg">Mfg Time</button>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label for="marginPct">Margin %:</label>
+      <input type="number" id="marginPct" value="50" min="0" max="95" step="1" style="width:56px;" />
+    </div>
+
+    <div class="control-group">
+      <label for="discountPct">Cust. Disc %:</label>
+      <input type="number" id="discountPct" value="70" min="0" max="95" step="1" style="width:56px;" />
+    </div>
+
+    <div class="control-group" title="Hourly labour rate used to calculate Manufacturing Cost from Manufacturing Time">
+      <label for="mfgHourlyRate">Mfg &pound;/hr:</label>
+      <input type="number" id="mfgHourlyRate" value="14" min="0" max="500" step="0.5" style="width:58px;" />
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="control-group" title="Switch chart lookup between GALV (glav tab) and PLASTISOL (platisol tab)">
+      <label>Finish:</label>
+      <label class="checkbox-label">
+        <input type="checkbox" id="finishGalv" checked />
+        GALV
+      </label>
+      <label class="checkbox-label">
+        <input type="checkbox" id="finishPlastisol" />
+        PLASTISOL
+      </label>
+      <label class="checkbox-label" title="Powder Coated (GALV only): Adds curtain, bottom lath &amp; guide powder coating costs and uses 1.9375 min/slat">
+        <input type="checkbox" id="powderCoated" />
+        Powder Coated
+      </label>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="control-group" title="Select Motor Brand / Lookup Chart">
+      <label for="motorType">Motor:</label>
+      <select id="motorType">
+        <option value="nrg" selected>NRG</option>
+        <option value="somfy">Somfy</option>
+      </select>
+    </div>
+
+    <div class="divider"></div>
+
+    <label class="checkbox-label" title="Left-Hand Reveal: Left Endplate becomes Flat (no U-channel), 55mm offset, adds 50x50x5 CS604S1 angle">
+      <input type="checkbox" id="revealLeft" />
+      Left-Hand Reveal
+    </label>
+
+    <label class="checkbox-label" title="Right-Hand Reveal: Right Endplate becomes Flat (no U-channel), 55mm offset, adds 50x50x5 CS604S1 angle">
+      <input type="checkbox" id="revealRight" />
+      Right-Hand Reveal
+    </label>
+
+    <label class="checkbox-label" title="Wireless Safety Edge: Replaces CS100RR weather seal with BS760B0, CS917S1 (bottom slat length), EC460I0, EC751O0 &amp; MT162M1 (also applies in Curtain Only)">
+      <input type="checkbox" id="wirelessSafetyEdge" />
+      Wireless Safety Edge
+    </label>
+
+    <div class="divider"></div>
+
+    <div class="control-group">
+      <label for="axleOnlyMode">Part Build:</label>
+      <select id="axleOnlyMode">
+        <option value="none">Off (Full Shutter)</option>
+        <option value="full">Full Axle Only</option>
+        <option value="no_ep">Axle Excl. End Plates</option>
+        <option value="no_sb">Axle Excl. Safety Brake</option>
+        <option value="curtain_only">Curtain Only</option>
+      </select>
+    </div>
+
+    <div class="divider"></div>
+
+    <label class="checkbox-label">
+      <input type="checkbox" id="customSizeToggle" />
+      Custom Size
+    </label>
+    <div class="custom-size-box hidden" id="customSizeBox">
+      <label for="customW" style="font-size:11px;font-weight:600;">W:</label>
+      <input type="number" id="customW" value="2500" min="1000" max="7000" step="10" style="width:68px;" />
+      <label for="customH" style="font-size:11px;font-weight:600;">H:</label>
+      <input type="number" id="customH" value="2500" min="1000" max="4750" step="10" style="width:68px;" />
+      <button type="button" class="btn btn-primary" id="calcCustomBtn" style="padding:3px 9px;">View BOM</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="matrixPanel">Matrix</button>
+      <button class="tab-btn" data-tab="lookupPanel">Lookup Tables &amp; Pricing</button>
+      <button class="tab-btn" data-tab="formulasPanel">Mfg Formulas</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="view-panel active" id="matrixPanel">
+      <div class="matrix-wrapper" id="matrixWrapper">
+        <table class="matrix" id="matrixTable"></table>
+      </div>
+    </div>
+
+    <div class="view-panel" id="lookupPanel">
+      <div class="inspector">
+        <div class="lookup-topbar">
+          <div class="info">
+            <strong>Editable Pricing &amp; Lookup Tables</strong>
+            Untick any part to disable it if no longer available, edit Stock Codes, Descriptions, or Prices directly, or export to XLSX (preserving your <code>glav</code>, <code>platisol</code>, and <code>95mm Endplate lookup</code> tabs) for bulk editing and re-import.
+          </div>
+          <div class="actions">
+            <span class="unsaved-pill" id="unsavedPill">Unsaved price changes</span>
+            <button class="btn" id="resetPricesBtn">&#8634; Reset Default Prices</button>
+            <input type="file" id="pricesXlsxInput" accept=".xlsx,.xls" style="display:none" />
+            <button class="btn btn-primary" id="exportPricesXlsxBtn">&#8681; Export to XLSX</button>
+            <button class="btn btn-teal" id="importPricesXlsxBtn">&#128194; Import XLSX</button>
+            <button class="btn btn-green" id="saveBrowserBtn" title="Save edited prices to browser localStorage">&#128190; Save in Browser</button>
+          </div>
+        </div>
+
+        <div class="card"><h3>Endplate Height Lookup (<code>95mm Endplate lookup</code>) <span class="sub">Loaded dynamically from Column A &amp; Column C of Excel (checked against H + 100mm hang down)</span></h3><table class="data-table" id="endplateRangeInspectTable"></table></div>
+        <div class="card"><h3>Axle Lookup Table (<code>Axle</code>) <span class="sub">Untick to disable &bull; Edit Code, Description &amp; Bar Price (&pound;)</span></h3><table class="data-table" id="axleInspectTable"></table></div>
+        <div class="card"><h3>Motor Lookup Table (<code>Motors</code>) <span class="sub">Untick to disable &bull; Edit Code, Description &amp; Price (&pound;)</span></h3><table class="data-table" id="motorInspectTable"></table></div>
+        <div class="card"><h3>Safety Brake &amp; Shaft Lookup (<code>SafetyB</code>) <span class="sub">Untick to disable &bull; Edit Code, Description &amp; Price (&pound;)</span></h3><table class="data-table" id="sbInspectTable"></table></div>
+        <div class="card"><h3>Endplate &amp; U-Channel Pricing (<code>Endplates</code>) <span class="sub">Untick to disable &bull; Flat U-Channel Offset = 60mm + Thickness (3mm / 4mm)</span></h3><table class="data-table" id="endplateInspectTable"></table></div>
+        <div class="card"><h3>Component, Curtain, Guide &amp; Fixing Prices <span class="sub">Untick to disable &bull; Edit Stock Code, Description &amp; Unit Price (&pound;)</span></h3><table class="data-table" id="componentInspectTable"></table></div>
+      </div>
+    </div>
+
+    <div class="view-panel" id="formulasPanel">
+      <div class="inspector">
+        <div class="card">
+          <h3>95mm Industrial Manufacturing Time &amp; Cost Formulas <span class="sub">Slats = &lceil;(H + 100 + Endplate) / 94&rceil; &bull; Cost = (Time_min / 60) &times; Hourly Rate</span></h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Process</th>
+                <th>Logic / Formula</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Pre-picking</td><td><span class="formula-box">18 min</span></td></tr>
+              <tr><td>Slat Cutting</td><td><span class="formula-box">(Slats * Width_m) * 0.224</span></td></tr>
+              <tr>
+                <td>Curtain Assembly</td>
+                <td>
+                  <strong>95mm Industrial (Galv / Plastisol):</strong><br>
+                  <span class="formula-box">(Slats * 1.1875) + 42</span><br>
+                  <strong>95mm Industrial (Powder Coated):</strong><br>
+                  <span class="formula-box">(Slats * 1.9375) + 42</span><br>
+                </td>
+              </tr>
+              <tr><td>Bottom Slat Manufacture</td><td><span class="formula-box">15 min</span></td></tr>
+              <tr>
+                <td>Axle Manufacturing</td>
+                <td>
+                  <span class="formula-box">(Width_m * 4.75) + 40</span><br>
+                  <span class="formula-box">+ 5 min if 230 or 350 Nm Motor</span><br>
+                  <span class="formula-box">+ 16 min if Safety Brake</span><br>
+                  <span class="formula-box">+ 21 min if 5.5&quot; Axle (139.7 mm)</span>
+                </td>
+              </tr>
+              <tr><td>Packing Card</td><td><span class="formula-box">10 min</span></td></tr>
+              <tr><td>Guide Manufacturing</td><td><span class="formula-box">(Guide_Height_m * 7) + 37</span> <span style="color:var(--text-muted);font-size:11px;">(Guide Height = Opening H + 100mm hang down)</span></td></tr>
+              <tr><td>Packing Accessories</td><td><span class="formula-box">38 min</span></td></tr>
+              <tr><td>Dispatch &amp; Load</td><td><span class="formula-box">26 min</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <aside class="drawer hidden" id="bomDrawer">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawerTitle">BOM Breakdown</h2>
+          <div class="subtitle" id="drawerSubtitle"></div>
+        </div>
+        <button class="btn" id="closeDrawerBtn">&times; Close</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+      <div class="drawer-footer">
+        <span id="drawerFooterNote" style="font-size:11px;color:var(--text-muted)"></span>
+        <div class="drawer-footer-btns">
+          <button class="btn btn-teal" id="openPlanViewBtn">&#128208; Plan View Drawing</button>
+          <button class="btn btn-teal" id="openSectionViewBtn">&#128207; Section View Drawing</button>
+          <button class="btn btn-primary" id="exportSingleBomBtn">&#8681; Export This BOM (CSV)</button>
+          <button type="button" class="btn btn-dark" id="printBomPdfBtn" title="Print or Save Selected BOM with Plan &amp; Section Views as PDF">&#128424; Print / PDF</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Plan / Section View Modal -->
+<div class="modal-backdrop" id="planModal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="planModalTitle">Shutter Plan View Drawing</h3>
+      <button class="btn btn-dark" id="closePlanModalBtn">&times; Close</button>
+    </div>
+    <div class="modal-body" id="planModalBody"></div>
+    <div class="modal-footer">
+      <span id="planModalFooterNote" style="font-size:11.5px;color:var(--text-muted)">Plan view (looking down) &bull; Detailed Guide, Angle, Endplate, Barrel Cut &amp; Reveal Fixing Assembly &bull; All dimensions in mm</span>
+      <button class="btn btn-primary" id="downloadSvgBtn">&#8681; Download SVG</button>
+    </div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+<div class="drop-overlay" id="dropOverlay">Drop Excel (.xlsx / .xls) workbook to load tables &amp; recalculate</div>
+
+  <div id="printSheet" class="print-sheet" aria-hidden="true"></div>
+  
+<script src="js/utils.js"></script>
+<script src="js/data-defaults.js"></script>
+<script src="js/bom-engine.js"></script>
+<script src="js/excel-io.js"></script>
+<script src="js/plan-view.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
