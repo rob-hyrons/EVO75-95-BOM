@@ -564,10 +564,17 @@
     const curtainWidthMm = w + spec.curtainOverhangMm;
     const slatQty = Math.ceil((effectiveH + endplateRes.size) / spec.slatPitchMm);
 
-    // Endlock & rivet quantities by product
-    const endlockQty = isEvo75 ? Math.ceil(slatQty / 2) : slatQty;
+    // Endlock & rivet quantities by product (Evo 75 > 4000mm width uses cast + wind endlocks)
+    const isEvo75Wind = isEvo75 && w > 4000;
+    const windEndlockPairs = isEvo75Wind
+      ? (Math.ceil(Math.min(slatQty, 8) / 2) + Math.floor(Math.max(0, slatQty - 8) / 8))
+      : 0;
+    const windEndlockQty = windEndlockPairs * 2;
+    const endlockQty = isEvo75
+      ? (isEvo75Wind ? Math.max(0, Math.ceil(slatQty / 2) - windEndlockPairs) : Math.ceil(slatQty / 2))
+      : slatQty;
     const spareEndlockQty = isEvo75 ? 0 : (Math.ceil(slatQty / 5) * 2);
-    const rivetQty = isEvo75 ? (endlockQty * 4) : (endlockQty * 2);
+    const rivetQty = isEvo75 ? ((endlockQty + windEndlockPairs) * 4) : (endlockQty * 2);
     const spareRivetQty = isEvo75 ? 20 : (spareEndlockQty * 2);
 
     const connectorQty = Math.max(3, Math.ceil(axleLenMm / 500));
@@ -1011,16 +1018,25 @@
       } else if (rk === "CS954S0") {
         rowTypeClass = "wh-row";
         if (isEvo75) {
-          const gEn = epExtra.evo75GuideEnabled !== false;
-          displayCode = epExtra.evo75GuideCode || "CS502S4";
-          displayDesc = epExtra.evo75GuideDesc || "65mm Standard Channel (5m)";
+          const gEn = isEvo75Wind
+            ? (epExtra.evo75WindGuideEnabled !== false)
+            : (epExtra.evo75GuideEnabled !== false);
+          displayCode = isEvo75Wind
+            ? (epExtra.evo75WindGuideCode || "CS6-0S0")
+            : (epExtra.evo75GuideCode || "CS502S4");
+          displayDesc = isEvo75Wind
+            ? (epExtra.evo75WindGuideDesc || "65mm wind channel (8m)")
+            : (epExtra.evo75GuideDesc || "65mm Standard Channel (5m)");
           if (gEn) {
-            const ratePerM = epExtra.evo75GuidePricePerM !== undefined ? epExtra.evo75GuidePricePerM : (7.56 / 2.10);
+            const ratePerM = isEvo75Wind
+              ? (epExtra.evo75WindGuidePricePerM !== undefined ? epExtra.evo75WindGuidePricePerM : 4.10)
+              : (epExtra.evo75GuidePricePerM !== undefined ? epExtra.evo75GuidePricePerM : (7.56 / 2.10));
+            const stockM = isEvo75Wind ? (spec.windGuideStockM || 8.0) : spec.guideStockM;
             lenMm = effectiveH + guideBelling;
             matCost = (lenMm / 1000) * ratePerM;
-            ruleTag = `H+50+${guideBelling}`;
+            ruleTag = isEvo75Wind ? `H+50+${guideBelling} (Wind >4m)` : `H+50+${guideBelling}`;
             ruleClass = "pill-h";
-            const wRes = calcHalfFullWaste(lenMm, spec.guideStockM, ratePerM, opts.includeWaste);
+            const wRes = calcHalfFullWaste(lenMm, stockM, ratePerM, opts.includeWaste);
             waste = wRes.wasteCost;
             wasteRule = wRes.rule;
           } else {
@@ -1058,15 +1074,27 @@
       } else if (rk === "CS958E0") {
         rowTypeClass = "wh-row";
         if (isEvo75) {
-          const elEn = epExtra.evo75EndlockEnabled !== false;
-          displayCode = epExtra.evo75EndlockCode || "CS200NM";
-          displayDesc = epExtra.evo75EndlockDesc || "75mm Plastic Endlocks (Pair) - Non P/Coa";
-          qty = elEn ? endlockQty : 0;
-          lenMm = 0;
-          matCost = qty * (epExtra.evo75EndlockPrice !== undefined ? epExtra.evo75EndlockPrice : 0.22);
-          omitted = !elEn;
-          ruleTag = elEn ? `⌈${slatQty}/2⌉ Pairs (${qty})` : "Disabled (N/A)";
-          ruleClass = elEn ? "pill-h" : "pill-na";
+          if (isEvo75Wind) {
+            const celEn = epExtra.evo75CastEndlockEnabled !== false;
+            displayCode = epExtra.evo75CastEndlockCode || "CS21010";
+            displayDesc = epExtra.evo75CastEndlockDesc || "75mm cast end lock (pair)";
+            qty = celEn ? endlockQty : 0;
+            lenMm = 0;
+            matCost = qty * (epExtra.evo75CastEndlockPrice !== undefined ? epExtra.evo75CastEndlockPrice : 0.76);
+            omitted = !celEn;
+            ruleTag = celEn ? `Cast Endlocks (${qty} prs)` : "Disabled (N/A)";
+            ruleClass = celEn ? "pill-h" : "pill-na";
+          } else {
+            const elEn = epExtra.evo75EndlockEnabled !== false;
+            displayCode = epExtra.evo75EndlockCode || "CS200NM";
+            displayDesc = epExtra.evo75EndlockDesc || "75mm Plastic Endlocks (Pair) - Non P/Coa";
+            qty = elEn ? endlockQty : 0;
+            lenMm = 0;
+            matCost = qty * (epExtra.evo75EndlockPrice !== undefined ? epExtra.evo75EndlockPrice : 0.22);
+            omitted = !elEn;
+            ruleTag = elEn ? `⌈${slatQty}/2⌉ Pairs (${qty})` : "Disabled (N/A)";
+            ruleClass = elEn ? "pill-h" : "pill-na";
+          }
         } else {
           qty = endlockQty;
           lenMm = 0;
@@ -1101,7 +1129,9 @@
           qty = rvEn ? rivetQty : 0;
           matCost = qty * (epExtra.evo75EndlockRivetPrice !== undefined ? epExtra.evo75EndlockRivetPrice : 0.04);
           omitted = !rvEn;
-          ruleTag = rvEn ? `4×Endlock Pairs (${endlockQty}×4)` : "Disabled (N/A)";
+          ruleTag = rvEn
+            ? (isEvo75Wind ? `4×Cast+Wind Prs (${endlockQty + windEndlockPairs}×4)` : `4×Endlock Pairs (${endlockQty}×4)`)
+            : "Disabled (N/A)";
           ruleClass = rvEn ? "pill-h" : "pill-na";
         } else {
           const rivetUnit = r.qty ? r.cost / r.qty : 0.03;
@@ -1181,6 +1211,18 @@
         rowTypeClass
       });
     };
+
+    if (isEvo75Wind && !isAxleOnly) {
+      addFixedFixingLine(
+        epExtra.evo75WindEndlockEnabled !== false,
+        epExtra.evo75WindEndlockCode || "CS24010",
+        epExtra.evo75WindEndlockDesc || "Cast wind end lock",
+        windEndlockQty,
+        epExtra.evo75WindEndlockPrice !== undefined ? epExtra.evo75WindEndlockPrice : 1.80,
+        `${windEndlockPairs} prs (4 + ⌊(${slatQty}-8)/8⌋)`,
+        "wh-row"
+      );
+    }
 
     if (isEvo75 && !isPartialBuild) {
       addFixedFixingLine(
@@ -1372,6 +1414,17 @@
           addFixedFixingLine(epExtra.m6NylockNutEnabled !== false, epExtra.m6NylockNutCode, epExtra.m6NylockNutDesc, 4, epExtra.m6NylockNutPrice, "RD Brake (4)");
           addFixedFixingLine(epExtra.m6WasherEnabled !== false, epExtra.m6WasherCode, epExtra.m6WasherDesc, 4, epExtra.m6WasherPrice, "RD Brake (4)");
           addFixedFixingLine(epExtra.m6CskScrewEnabled !== false, epExtra.m6CskScrewCode, epExtra.m6CskScrewDesc, 4, epExtra.m6CskScrewPrice, "RD Brake (4)");
+          const sbNameN = norm(sbRes.sb.name);
+          if (sbNameN.includes("rd80") || sbNameN.includes("rd150")) {
+            addFixedFixingLine(
+              epExtra.rdBrakeSwitchEnabled !== false,
+              epExtra.rdBrakeSwitchCode || "SD150B2",
+              epExtra.rdBrakeSwitchDesc || "Switch number 130 (8 metre cable)",
+              1,
+              epExtra.rdBrakeSwitchPrice !== undefined ? epExtra.rdBrakeSwitchPrice : 7.48,
+              "RD80/RD150 (1)"
+            );
+          }
         }
       }
     }
@@ -1644,6 +1697,9 @@
       largePlateQty,
       torqueVal,
       slatQty,
+      isEvo75Wind,
+      windEndlockPairs,
+      windEndlockQty,
       endlockQty,
       spareEndlockQty,
       rivetQty,

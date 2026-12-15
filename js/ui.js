@@ -391,7 +391,7 @@
       : "";
 
     const endlockSummaryText = isEvo75
-      ? `${res.endlockQty} Pairs`
+      ? (res.isEvo75Wind ? `${res.endlockQty} Cast Prs + ${res.windEndlockQty} Wind` : `${res.endlockQty} Pairs`)
       : `${res.endlockQty} + ${res.spareEndlockQty} Spare`;
     const rivetSubText = isEvo75
       ? `Rivets: ${res.rivetQty} + ${res.spareRivetQty} spare (4.8×16×16)`
@@ -807,6 +807,7 @@
     addExtraLinear("CS100P0", "evo75PlastisolLath", "£ / m");
     addExtraLinear("CS301S0", "evo75BottomRail", "£ / m");
     addExtraLinear("CS502S4", "evo75Guide", "£ / m");
+    addExtraLinear("CS6-0S0", "evo75WindGuide", "£ / m");
     addExtraLinear("CS402S4", "evo75Angle", "£ / m");
 
     [
@@ -848,6 +849,7 @@
     addExtraFixed("WI057WS", "m12NylockNut", "£ each");
     addExtraFixed("WI056WS", "m12Washer", "£ each");
     addExtraFixed("SD140B1", "halfBrakeCable", "£ each");
+    addExtraFixed("SD150B2", "rdBrakeSwitch", "£ each");
     addExtraFixed("WI091WS", "m6NylockNut", "£ each");
     addExtraFixed("WI121WS", "m6Washer", "£ each");
     addExtraFixed("WI166WS", "m6CskScrew", "£ each");
@@ -862,6 +864,8 @@
     // Evo 75 Fixed / Per-Each Components
     addExtraFixed("CS150S1", "evo75ChannelStop", "£ each");
     addExtraFixed("CS200NM", "evo75Endlock", "£ pair");
+    addExtraFixed("CS21010", "evo75CastEndlock", "£ pair");
+    addExtraFixed("CS24010", "evo75WindEndlock", "£ each");
     addExtraFixed("WI148WS", "evo75EndlockRivet", "£ each");
     addExtraFixed("CS600A0", "evo75AxleStrip", "£ each");
     addExtraFixed("WI171WS", "evo75AxleBolt", "£ each");
@@ -1392,7 +1396,7 @@
 
     const axleLenLabel = Number.isInteger(res.axleLenMm) ? res.axleLenMm : res.axleLenMm.toFixed(1);
     const endlockSummaryCsv = isEvo75
-      ? `${res.endlockQty} pairs`
+      ? (res.isEvo75Wind ? `${res.endlockQty} cast pairs + ${res.windEndlockQty} wind` : `${res.endlockQty} pairs`)
       : `${res.endlockQty} + ${res.spareEndlockQty} spare`;
     const totalRivetsCsv = res.rivetQty + res.spareRivetQty;
     const metaRow = res.isCurtainOnly
@@ -1872,12 +1876,14 @@
       const finishLabel = res.finish.toUpperCase() + (res.powderCoated ? " / PC" : "");
       const modeLine = res.isPartialBuild ? `<div>Mode: <strong>${C.AXLE_MODE_LABELS[res.axleMode]}</strong></div>` : "";
       const axleLenLabel = Number.isInteger(res.axleLenMm) ? res.axleLenMm : res.axleLenMm.toFixed(1);
-      const endlockTip = isEvo75 ? `${res.endlockQty} pairs` : `${res.endlockQty}+${res.spareEndlockQty}`;
+      const endlockTip = isEvo75
+        ? (res.isEvo75Wind ? `${res.endlockQty} cast prs + ${res.windEndlockQty} wind` : `${res.endlockQty} pairs`)
+        : `${res.endlockQty}+${res.spareEndlockQty}`;
       const detailLines = res.isCurtainOnly
         ? `<div>Lath: <strong>${res.slatQty} slats</strong> @ ${res.curtainWidthMm} mm &bull; Endlocks: <strong>${endlockTip}</strong></div>
            <div>Incl. Bottom Rail, ${opts.wirelessSafetyEdge ? "Wireless Safety Edge" : (isEvo75 ? "No Rubber" : "Weather Seal")}, Rivets, Rocker Switch &amp; Steel Packaging</div>`
         : `<div>Motor (${motorLabel}): <strong>${escapeHtml(res.motorName)}</strong> &bull; SB: <strong>${escapeHtml(res.includeSafetyBrake ? res.sbName : "Excluded")}</strong></div>
-           <div>Axle: <strong>${escapeHtml(res.axleSize)}</strong> @ ${axleLenLabel} mm ${!isEvo75 && res.has4InchBarrel ? "(4\" collars)" : (isEvo75 ? "(no collars)" : "(no collars)")}</div>
+           <div>Axle: <strong>${escapeHtml(res.axleSize)}</strong> @ ${axleLenLabel} mm ${!isEvo75 && res.has4InchBarrel ? "(4\" collars)" : "(no collars)"}</div>
            <div>${res.includeEndplates ? `EP: <strong>${ep.size}mm</strong> (L:${ep.left.offsetMm}/${ep.left.style}, R:${ep.right.offsetMm}/${ep.right.style})` : "Endplates: <strong>Excluded</strong>"}${!res.isAxleOnly ? ` &bull; Lath: <strong>${res.slatQty} slats</strong> @ ${res.curtainWidthMm} mm` : ""}</div>`;
       tooltip.innerHTML = `
         <div class="tt-title">${escapeHtml(productLabel)} • C/O: ${res.w} &times; ${res.h} mm (${finishLabel} &bull; O/All EP: ${res.overallEndplatesMm} &times; ${res.overallHeightMm})</div>

@@ -32,6 +32,7 @@
       curtainOverhangMm: 80, // 40mm each side
       slatPitchMm: 75,
       guideStockM: 5.0,
+      windGuideStockM: 8.0,
       bottomRailStockM: 8.0
     }
   };
@@ -150,6 +151,11 @@
       halfBrakeCablePrice: 7.76,
       halfBrakeCableEnabled: true,
 
+      rdBrakeSwitchCode: "SD150B2",
+      rdBrakeSwitchDesc: "Switch number 130 (8 metre cable)",
+      rdBrakeSwitchPrice: 7.48,
+      rdBrakeSwitchEnabled: true,
+
       // Somfy Motor Extra Components
       somfyMotorPlateCode: "MT129M1",
       somfyMotorPlateDesc: "CSI Somfy motor plate",
@@ -217,6 +223,11 @@
       evo75GuidePricePerM: 7.56 / 2.10,
       evo75GuideEnabled: true,
 
+      evo75WindGuideCode: "CS6-0S0",
+      evo75WindGuideDesc: "65mm wind channel (8m)",
+      evo75WindGuidePricePerM: 4.10,
+      evo75WindGuideEnabled: true,
+
       evo75AngleCode: "CS402S4",
       evo75AngleDesc: "75x50x3 galvanised angle (5.1m)",
       evo75AnglePricePerM: 6.91 / 2.35,
@@ -231,6 +242,16 @@
       evo75EndlockDesc: "75mm Plastic Endlocks (Pair) - Non P/Coa",
       evo75EndlockPrice: 0.22,
       evo75EndlockEnabled: true,
+
+      evo75CastEndlockCode: "CS21010",
+      evo75CastEndlockDesc: "75mm cast end lock (pair)",
+      evo75CastEndlockPrice: 0.76,
+      evo75CastEndlockEnabled: true,
+
+      evo75WindEndlockCode: "CS24010",
+      evo75WindEndlockDesc: "Cast wind end lock",
+      evo75WindEndlockPrice: 1.80,
+      evo75WindEndlockEnabled: true,
 
       evo75EndlockRivetCode: "WI148WS",
       evo75EndlockRivetDesc: "4.8 x 16 x 16 Steel Rivets",
