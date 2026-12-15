@@ -52,11 +52,12 @@
   </header>
 
   <div class="toolbar">
-    <div class="control-group" title="Select Shutter Product (Evo 95 or Evo 75)">
+    <div class="control-group" title="Select Shutter Product (Evo 95, Evo 75-22G, or Evo 75-20G)">
       <label for="productType">Product:</label>
       <select id="productType">
         <option value="evo95" selected>Evo 95</option>
-        <option value="evo75">Evo 75</option>
+        <option value="evo75_22g">Evo 75-22G</option>
+        <option value="evo75_20g">Evo 75-20G</option>
       </select>
     </div>
 
@@ -89,7 +90,7 @@
 
     <div class="divider"></div>
 
-    <div class="control-group" title="Switch chart lookup between GALV (95-Galv / 75-Galv) and PLASTISOL (95-Plastasol)">
+    <div class="control-group" title="Switch chart lookup between GALV (95-Galv / 75-22G / 75-20G) and PLASTISOL (95-Plastasol)">
       <label>Finish:</label>
       <label class="checkbox-label">
         <input type="checkbox" id="finishGalv" checked />
@@ -178,7 +179,7 @@
         <div class="lookup-topbar">
           <div class="info">
             <strong>Editable Pricing &amp; Lookup Tables</strong>
-            Untick any part to disable it if no longer available, edit Stock Codes, Descriptions, or Prices directly, or export to XLSX (preserving your <code>95-Galv</code>, <code>95-Plastasol</code>, <code>75-Galv</code>, and <code>End Plate Lookup</code> tabs) for bulk editing and re-import.
+            Untick any part to disable it if no longer available, edit Stock Codes, Descriptions, or Prices directly, or export to XLSX (preserving your <code>95-Galv</code>, <code>95-Plastasol</code>, <code>75-22G</code>, <code>75-20G</code>, and <code>End Plate Lookup</code> tabs) for bulk editing and re-import.
           </div>
           <div class="actions">
             <span class="unsaved-pill" id="unsavedPill">Unsaved price changes</span>
@@ -284,11 +285,11 @@
 
 <div id="printSheet" class="print-sheet" aria-hidden="true"></div>
 
-<script src="js/utils.js?v=5"></script>
-<script src="js/data-defaults.js?v=5"></script>
-<script src="js/bom-engine.js?v=5"></script>
-<script src="js/excel-io.js?v=5"></script>
-<script src="js/plan-view.js?v=5"></script>
-<script src="js/ui.js?v=5"></script>
+<script src="js/utils.js?v=7"></script>
+<script src="js/data-defaults.js?v=7"></script>
+<script src="js/bom-engine.js?v=7"></script>
+<script src="js/excel-io.js?v=7"></script>
+<script src="js/plan-view.js?v=7"></script>
+<script src="js/ui.js?v=7"></script>
 </body>
 </html>
