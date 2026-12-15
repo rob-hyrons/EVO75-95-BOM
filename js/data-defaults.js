@@ -9,6 +9,18 @@
   const GRID_HEIGHTS = [];
   for (let h = 2000; h <= 7000; h += 100) GRID_HEIGHTS.push(h);
 
+  const EVO75_BASE_SPEC = {
+    hangDownMm: 50,
+    guideBellingMm: 50,
+    guideWidthMm: 65,
+    angleThickMm: 3,
+    curtainOverhangMm: 80, // 40mm each side
+    slatPitchMm: 75,
+    guideStockM: 5.0,
+    windGuideStockM: 8.0,
+    bottomRailStockM: 8.0
+  };
+
   Evo.PRODUCT_SPECS = {
     evo95: {
       id: "evo95",
@@ -22,23 +34,20 @@
       guideStockM: 8.0,
       bottomRailStockM: 8.0
     },
-    evo75: {
-      id: "evo75",
-      label: "Evo 75",
-      hangDownMm: 50,
-      guideBellingMm: 50,
-      guideWidthMm: 65,
-      angleThickMm: 3,
-      curtainOverhangMm: 80, // 40mm each side
-      slatPitchMm: 75,
-      guideStockM: 5.0,
-      windGuideStockM: 8.0,
-      bottomRailStockM: 8.0
-    }
+    evo75_22g: Object.assign({
+      id: "evo75_22g",
+      label: "Evo 75-22G"
+    }, EVO75_BASE_SPEC),
+    evo75_20g: Object.assign({
+      id: "evo75_20g",
+      label: "Evo 75-20G"
+    }, EVO75_BASE_SPEC)
   };
 
   Evo.getProductSpec = function (productId) {
-    return Evo.PRODUCT_SPECS[productId === "evo75" ? "evo75" : "evo95"];
+    if (productId === "evo75_20g") return Evo.PRODUCT_SPECS.evo75_20g;
+    if (productId === "evo75_22g" || productId === "evo75") return Evo.PRODUCT_SPECS.evo75_22g;
+    return Evo.PRODUCT_SPECS.evo95;
   };
 
   Evo.CONSTANTS = {
@@ -202,11 +211,16 @@
       plastisolLathPricePerM: 3.15,
       plastisolLathEnabled: true,
 
-      // Evo 75 Specific Components
+      // Evo 75 Specific Components (22G & 20G)
       evo75LathCode: "CS100S0",
       evo75LathDesc: "75mm 0.7mm (22g) galv solid slat (m)",
       evo75LathPricePerM: 51.25 / 66.56,
       evo75LathEnabled: true,
+
+      evo75_20gLathCode: "CS190SO",
+      evo75_20gLathDesc: "75mm x 0.9mm (20g)",
+      evo75_20gLathPricePerM: 0.97,
+      evo75_20gLathEnabled: true,
 
       evo75PlastisolLathCode: "CS100P0",
       evo75PlastisolLathDesc: "75mm Plastisol solid slat (m)",
@@ -382,11 +396,15 @@
     if (!data.chartsByProduct) {
       data.chartsByProduct = {
         evo95: { galv: null, plastisol: null },
-        evo75: { galv: null, plastisol: null }
+        evo75_22g: { galv: null, plastisol: null },
+        evo75_20g: { galv: null, plastisol: null }
       };
     }
     if (!data.chartsByProduct.evo95) data.chartsByProduct.evo95 = { galv: null, plastisol: null };
-    if (!data.chartsByProduct.evo75) data.chartsByProduct.evo75 = { galv: null, plastisol: null };
+    if (!data.chartsByProduct.evo75_22g) {
+      data.chartsByProduct.evo75_22g = data.chartsByProduct.evo75 || { galv: null, plastisol: null };
+    }
+    if (!data.chartsByProduct.evo75_20g) data.chartsByProduct.evo75_20g = { galv: null, plastisol: null };
 
     if (data.chartsByFinish) {
       if (data.chartsByFinish.galv && !data.chartsByProduct.evo95.galv) {
@@ -483,10 +501,11 @@
           450: { code: "CS573S0", desc: "60mm x 440mm x 48mm U-channel", lenMm: 440, price: 16.07, enabled: true }
         }
       },
-      // Populated dynamically from the "95-Galv", "95-Plastasol", "75-Galv" Excel tabs
+      // Populated dynamically from the "95-Galv", "95-Plastasol", "75-22G", "75-20G" Excel tabs
       chartsByProduct: {
         evo95: { galv: null, plastisol: null },
-        evo75: { galv: null, plastisol: null }
+        evo75_22g: { galv: null, plastisol: null },
+        evo75_20g: { galv: null, plastisol: null }
       },
       chartsByFinish: {
         galv: null,

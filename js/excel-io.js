@@ -487,66 +487,49 @@
     }
 
     // 7. Product Chart Tabs:
-    //    Evo 95: "95-Galv" & "95-Plastasol" / "95-Plastisol" (plus legacy "glav"/"platisol"/"Charts")
-    //    Evo 75: "75-Galv" (plus optional "75-Plastasol" / "75-Plastisol")
+    //    Evo 95:     "95-Galv" & "95-Plastasol" / "95-Plastisol" (plus legacy "glav"/"platisol"/"Charts")
+    //    Evo 75-22G: "75-22G" (plus fallback "75-Galv")
+    //    Evo 75-20G: "75-20G"
     const hasChartRows = ds => (ds.nrgMotor && ds.nrgMotor.rows.length) || (ds.somfyMotor && ds.somfyMotor.rows.length);
 
-    if (!next.chartsByProduct) {
+    const galv95Entry = findSheetEntry(wb, ["95-galv", "95-glav", "95 galv", "glav", "galv", "galvanised", "galvanized"]);
+    const plas95Entry = findSheetEntry(wb, ["95-plastasol", "95-plastisol", "95-platisol", "95 plastasol", "95 plastisol", "platisol", "plastisol", "plastasol"]);
+    const galv75_22Entry = findSheetEntry(wb, ["75-22g", "75 22g", "75-22g-galv", "75-galv", "75-glav", "75 galv"]);
+    const galv75_20Entry = findSheetEntry(wb, ["75-20g", "75 20g", "75-20g-galv"]);
+    const plas75_22Entry = findSheetEntry(wb, ["75-22g-plastasol", "75-22g-plastisol", "75-plastasol", "75-plastisol", "75-platisol"]);
+    const plas75_20Entry = findSheetEntry(wb, ["75-20g-plastasol", "75-20g-plastisol"]);
+    const legacyChartsEntry = (!galv95Entry && wb.Sheets["Charts"]) ? { name: "Charts", sheet: wb.Sheets["Charts"] } : null;
+
+    if (galv95Entry || plas95Entry || galv75_22Entry || galv75_20Entry || plas75_22Entry || plas75_20Entry || legacyChartsEntry) {
       next.chartsByProduct = {
         evo95: { galv: null, plastisol: null },
-        evo75: { galv: null, plastisol: null }
+        evo75_22g: { galv: null, plastisol: null },
+        evo75_20g: { galv: null, plastisol: null }
+      };
+    } else if (!next.chartsByProduct) {
+      next.chartsByProduct = {
+        evo95: { galv: null, plastisol: null },
+        evo75_22g: { galv: null, plastisol: null },
+        evo75_20g: { galv: null, plastisol: null }
       };
     }
 
-    const galv95Entry = findSheetEntry(wb, ["95-galv", "95-glav", "95 galv", "glav", "galv", "galvanised", "galvanized"]);
-    if (galv95Entry) {
-      const ds = parseChartSheet(galv95Entry.sheet);
-      if (hasChartRows(ds)) next.chartsByProduct.evo95.galv = ds;
+    const applyChartEntry = (entry, targetObj, finishKey) => {
+      if (!entry) return;
+      const ds = parseChartSheet(entry.sheet);
+      if (hasChartRows(ds)) targetObj[finishKey] = ds;
       next.preservedSheets.push({
-        name: galv95Entry.name,
-        aoa: XLSX.utils.sheet_to_json(galv95Entry.sheet, { header: 1, defval: "" })
+        name: entry.name,
+        aoa: XLSX.utils.sheet_to_json(entry.sheet, { header: 1, defval: "" })
       });
-    }
+    };
 
-    const plas95Entry = findSheetEntry(wb, ["95-plastisol", "95-plastisol", "95-platisol", "95 plastasol", "95 plastisol", "platisol", "plastisol", "plastasol"]);
-    if (plas95Entry) {
-      const ds = parseChartSheet(plas95Entry.sheet);
-      if (hasChartRows(ds)) next.chartsByProduct.evo95.plastisol = ds;
-      next.preservedSheets.push({
-        name: plas95Entry.name,
-        aoa: XLSX.utils.sheet_to_json(plas95Entry.sheet, { header: 1, defval: "" })
-      });
-    }
-
-    const galv75Entry = findSheetEntry(wb, ["75-galv", "75-glav", "75 galv"]);
-    if (galv75Entry) {
-      const ds = parseChartSheet(galv75Entry.sheet);
-      if (hasChartRows(ds)) next.chartsByProduct.evo75.galv = ds;
-      next.preservedSheets.push({
-        name: galv75Entry.name,
-        aoa: XLSX.utils.sheet_to_json(galv75Entry.sheet, { header: 1, defval: "" })
-      });
-    }
-
-    const plas75Entry = findSheetEntry(wb, ["75-plastasol", "75-plastisol", "75-platisol", "75 plastasol", "75 plastisol"]);
-    if (plas75Entry) {
-      const ds = parseChartSheet(plas75Entry.sheet);
-      if (hasChartRows(ds)) next.chartsByProduct.evo75.plastisol = ds;
-      next.preservedSheets.push({
-        name: plas75Entry.name,
-        aoa: XLSX.utils.sheet_to_json(plas75Entry.sheet, { header: 1, defval: "" })
-      });
-    }
-
-    // Fallback: legacy "Charts" sheet if no Evo 95 Galv sheet was present
-    if (!galv95Entry && wb.Sheets["Charts"]) {
-      const ds = parseChartSheet(wb.Sheets["Charts"]);
-      if (hasChartRows(ds)) next.chartsByProduct.evo95.galv = ds;
-      next.preservedSheets.push({
-        name: "Charts",
-        aoa: XLSX.utils.sheet_to_json(wb.Sheets["Charts"], { header: 1, defval: "" })
-      });
-    }
+    applyChartEntry(galv95Entry || legacyChartsEntry, next.chartsByProduct.evo95, "galv");
+    applyChartEntry(plas95Entry, next.chartsByProduct.evo95, "plastisol");
+    applyChartEntry(galv75_22Entry, next.chartsByProduct.evo75_22g, "galv");
+    applyChartEntry(plas75_22Entry, next.chartsByProduct.evo75_22g, "plastisol");
+    applyChartEntry(galv75_20Entry, next.chartsByProduct.evo75_20g, "galv");
+    applyChartEntry(plas75_20Entry, next.chartsByProduct.evo75_20g, "plastisol");
 
     next.chartsByFinish = next.chartsByProduct.evo95;
 

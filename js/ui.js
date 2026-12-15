@@ -9,6 +9,22 @@
 
   let editableComponents = [];
 
+  function normalizeProductId(p) {
+    if (p === "evo75_20g") return "evo75_20g";
+    if (p === "evo75_22g" || p === "evo75") return "evo75_22g";
+    return "evo95";
+  }
+
+  function isEvo75Product(p) {
+    return p === "evo75_22g" || p === "evo75_20g" || p === "evo75";
+  }
+
+  function getProductLabel(p) {
+    if (p === "evo75_20g") return "Evo 75-20G";
+    if (p === "evo75_22g" || p === "evo75") return "Evo 75-22G";
+    return "Evo 95";
+  }
+
   function markPricesDirty(dirty) {
     if (dirty === undefined) dirty = true;
     Evo.state.hasUnsavedPrices = dirty;
@@ -47,7 +63,7 @@
     const powderEl = document.getElementById("powderCoated");
     const isPlastisol = document.getElementById("finishPlastisol").checked;
     return {
-      product: (productEl && productEl.value === "evo75") ? "evo75" : "evo95",
+      product: normalizeProductId(productEl ? productEl.value : "evo95"),
       finish: isPlastisol ? "plastisol" : "galv",
       powderCoated: !!(powderEl && powderEl.checked && !isPlastisol),
       motorType: motorEl ? motorEl.value : "nrg",
@@ -164,11 +180,12 @@
       Evo.state.currentGridHeights = [];
       if (matrixTabBtn) matrixTabBtn.innerHTML = "Matrix";
 
-      const prodPrefix = opts.product === "evo75" ? "75" : "95";
-      const tabLabel = opts.finish === "plastisol"
-        ? `PLASTISOL (${prodPrefix}-Plastasol / ${prodPrefix}-Plastisol tab)`
-        : `GALV (${prodPrefix}-Galv tab)`;
-      const finishLabel = `${opts.product === "evo75" ? "Evo 75" : "Evo 95"} • ${tabLabel} — ${opts.motorType === "somfy" ? "Somfy motor" : "NRG motor"}`;
+      const tabLabel = opts.product === "evo75_20g"
+        ? (opts.finish === "plastisol" ? "PLASTISOL (75-20G-Plastisol tab)" : "GALV (75-20G tab)")
+        : (opts.product === "evo75_22g"
+            ? (opts.finish === "plastisol" ? "PLASTISOL (75-22G-Plastisol tab)" : "GALV (75-22G tab)")
+            : (opts.finish === "plastisol" ? "PLASTISOL (95-Plastasol / 95-Plastisol tab)" : "GALV (95-Galv tab)"));
+      const finishLabel = `${getProductLabel(opts.product)} • ${tabLabel} — ${opts.motorType === "somfy" ? "Somfy motor" : "NRG motor"}`;
       const box = document.createElement("div");
       box.className = "empty-workbook-box";
       box.innerHTML = `
@@ -349,7 +366,7 @@
   }
 
   function openDrawer(res) {
-    const prodId = res.product || "evo95";
+    const prodId = normalizeProductId(res.product);
     const cellKey = `${prodId}:${res.w}x${res.h}`;
     if (Evo.state.drawerState.cellKey !== cellKey) {
       Evo.state.drawerState = { cellKey, deselectedKeys: new Set(), customLines: [] };
@@ -362,8 +379,8 @@
     drawer.classList.remove("hidden");
     if (wasHidden && Evo.state.fitPageActive) setTimeout(applyTableScale, 20);
 
-    const isEvo75 = prodId === "evo75";
-    const productLabel = res.productLabel || (isEvo75 ? "Evo 75" : "Evo 95");
+    const isEvo75 = isEvo75Product(prodId);
+    const productLabel = res.productLabel || getProductLabel(prodId);
     const hangDownMm = res.hangDownMm !== undefined ? res.hangDownMm : (isEvo75 ? 50 : 100);
     const guideBellingMm = res.guideBellingMm !== undefined ? res.guideBellingMm : (isEvo75 ? 50 : 30);
     const slatPitchMm = res.slatPitchMm || (isEvo75 ? 75 : 95);
@@ -802,8 +819,9 @@
       set: (val) => { appData.extraPrices.plastisolLathPricePerM = val; }
     });
 
-    // Evo 75 Linear & Curtain/Guide/Angle/Rail Components
+    // Evo 75 Linear & Curtain/Guide/Angle/Rail Components (22G & 20G)
     addExtraLinear("CS100S0", "evo75Lath", "£ / m");
+    addExtraLinear("CS190SO", "evo75_20gLath", "£ / m");
     addExtraLinear("CS100P0", "evo75PlastisolLath", "£ / m");
     addExtraLinear("CS301S0", "evo75BottomRail", "£ / m");
     addExtraLinear("CS502S4", "evo75Guide", "£ / m");
@@ -1374,8 +1392,9 @@
     const t = computeDrawerTotals();
     const opts = t.opts;
     const drawerState = Evo.state.drawerState;
-    const isEvo75 = res.product === "evo75";
-    const productLabel = res.productLabel || (isEvo75 ? "Evo 75" : "Evo 95");
+    const prodId = normalizeProductId(res.product);
+    const isEvo75 = isEvo75Product(prodId);
+    const productLabel = res.productLabel || getProductLabel(prodId);
     const motorLabel = res.motorType === "somfy" ? "Somfy" : "NRG";
     const finishLabel = res.finish.toUpperCase() + (res.powderCoated ? " (Powder Coated)" : "");
 
@@ -1418,7 +1437,7 @@
       ...mfgCsvRows,
       ["TOTAL MFG", "", res.mfgTimeMin.toFixed(2) + " min", res.mfgCost.toFixed(2)]
     ];
-    Evo.downloadCSV(`BOM-${res.product || "evo95"}-${res.finish}-${res.motorType}-${res.w}x${res.h}${res.isPartialBuild ? "-" + res.axleMode : ""}.csv`, rows);
+    Evo.downloadCSV(`BOM-${prodId}-${res.finish}-${res.motorType}-${res.w}x${res.h}${res.isPartialBuild ? "-" + res.axleMode : ""}.csv`, rows);
   });
 
   const fitPageBtn = document.getElementById("fitPageBtn");
@@ -1537,7 +1556,7 @@
     const svg = document.getElementById(isSec ? "sectionViewSvg" : "planViewSvg");
     const selectedCell = Evo.state.selectedCell;
     if (!svg || !selectedCell) return;
-    const prod = (selectedCell.result && selectedCell.result.product) || "evo95";
+    const prod = normalizeProductId(selectedCell.result && selectedCell.result.product);
     const xml = new XMLSerializer().serializeToString(svg);
     const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -1568,8 +1587,9 @@
       planModalBody.innerHTML = "";
     }
 
-    const isEvo75 = res.product === "evo75";
-    const productLabel = res.productLabel || (isEvo75 ? "Evo 75" : "Evo 95");
+    const prodId = normalizeProductId(res.product);
+    const isEvo75 = isEvo75Product(prodId);
+    const productLabel = res.productLabel || getProductLabel(prodId);
     const hangDownMm = res.hangDownMm !== undefined ? res.hangDownMm : (isEvo75 ? 50 : 100);
     const guideBellingMm = res.guideBellingMm !== undefined ? res.guideBellingMm : (isEvo75 ? 50 : 30);
     const slatPitchMm = res.slatPitchMm || (isEvo75 ? 75 : 95);
@@ -1742,7 +1762,7 @@
     `;
 
     const prevTitle = document.title;
-    document.title = `BOM-${res.product || "evo95"}-${res.w}x${res.h}-${res.finish}-${res.motorType}`;
+    document.title = `BOM-${prodId}-${res.w}x${res.h}-${res.finish}-${res.motorType}`;
     const cleanup = () => {
       document.title = prevTitle;
       printSheet.innerHTML = "";
@@ -1870,8 +1890,9 @@
     } else {
       const ep = res.endplateRes;
       const opts = getOptions();
-      const isEvo75 = res.product === "evo75";
-      const productLabel = res.productLabel || (isEvo75 ? "Evo 75" : "Evo 95");
+      const prodId = normalizeProductId(res.product);
+      const isEvo75 = isEvo75Product(prodId);
+      const productLabel = res.productLabel || getProductLabel(prodId);
       const motorLabel = res.motorType === "somfy" ? "Somfy" : "NRG";
       const finishLabel = res.finish.toUpperCase() + (res.powderCoated ? " / PC" : "");
       const modeLine = res.isPartialBuild ? `<div>Mode: <strong>${C.AXLE_MODE_LABELS[res.axleMode]}</strong></div>` : "";

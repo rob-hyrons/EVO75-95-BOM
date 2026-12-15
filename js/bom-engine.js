@@ -23,15 +23,28 @@
     return axleSize;
   }
 
+  function normalizeProductId(p) {
+    if (p === "evo75_20g") return "evo75_20g";
+    if (p === "evo75_22g" || p === "evo75") return "evo75_22g";
+    return "evo95";
+  }
+
   function getProductId(opts) {
-    return (opts && opts.product === "evo75") ? "evo75" : "evo95";
+    return normalizeProductId(opts && opts.product);
+  }
+
+  function isEvo75Product(p) {
+    return p === "evo75_22g" || p === "evo75_20g" || p === "evo75";
   }
 
   function getProductCharts(product, finish) {
     const appData = Evo.state.appData;
-    const p = product === "evo75" ? "evo75" : "evo95";
+    const p = normalizeProductId(product);
     const byProd = appData.chartsByProduct && appData.chartsByProduct[p];
     if (byProd && byProd[finish]) return byProd[finish];
+    if (p === "evo75_22g" && appData.chartsByProduct && appData.chartsByProduct.evo75 && appData.chartsByProduct.evo75[finish]) {
+      return appData.chartsByProduct.evo75[finish];
+    }
     if (p === "evo95" && appData.chartsByFinish && appData.chartsByFinish[finish]) {
       return appData.chartsByFinish[finish];
     }
@@ -40,10 +53,11 @@
 
   function getProductEndplateRanges(product) {
     const appData = Evo.state.appData;
-    const p = product === "evo75" ? "evo75" : "evo95";
-    const byProd = appData.endplateRangesByProduct && appData.endplateRangesByProduct[p];
+    const p = normalizeProductId(product);
+    const key = isEvo75Product(p) ? "evo75" : "evo95";
+    const byProd = appData.endplateRangesByProduct && appData.endplateRangesByProduct[key];
     if (Array.isArray(byProd) && byProd.length) return byProd;
-    if (p === "evo95" && Array.isArray(appData.endplateRanges) && appData.endplateRanges.length) {
+    if (key === "evo95" && Array.isArray(appData.endplateRanges) && appData.endplateRanges.length) {
       return appData.endplateRanges;
     }
     return [];
@@ -361,7 +375,7 @@
   };
 
   Evo.getCustomBounds = function (finish, motorType, product) {
-    const p = product === "evo75" ? "evo75" : "evo95";
+    const p = normalizeProductId(product);
     const charts = getProductCharts(p, finish);
     const motorDs = getMotorDataset(charts, motorType || "nrg");
     const axleDs = charts && charts.axle;
@@ -434,7 +448,7 @@
   };
 
   Evo.hasChartDataForFinish = function (finish, motorType, product) {
-    const p = product === "evo75" ? "evo75" : "evo95";
+    const p = normalizeProductId(product);
     const charts = getProductCharts(p, finish);
     const motorDs = getMotorDataset(charts, motorType || "nrg");
     const ranges = getProductEndplateRanges(p);
@@ -442,20 +456,23 @@
   };
 
   Evo.hasAnyChartData = function () {
-    return Evo.hasChartDataForFinish("galv", "nrg", "evo95")
-      || Evo.hasChartDataForFinish("galv", "somfy", "evo95")
-      || Evo.hasChartDataForFinish("plastisol", "nrg", "evo95")
-      || Evo.hasChartDataForFinish("plastisol", "somfy", "evo95")
-      || Evo.hasChartDataForFinish("galv", "nrg", "evo75")
-      || Evo.hasChartDataForFinish("galv", "somfy", "evo75")
-      || Evo.hasChartDataForFinish("plastisol", "nrg", "evo75")
-      || Evo.hasChartDataForFinish("plastisol", "somfy", "evo75");
+    const prods = ["evo95", "evo75_22g", "evo75_20g"];
+    for (const p of prods) {
+      if (Evo.hasChartDataForFinish("galv", "nrg", p) ||
+          Evo.hasChartDataForFinish("galv", "somfy", p) ||
+          Evo.hasChartDataForFinish("plastisol", "nrg", p) ||
+          Evo.hasChartDataForFinish("plastisol", "somfy", p)) {
+        return true;
+      }
+    }
+    return false;
   };
 
   Evo.calculateBOM = function (w, h, opts) {
     const appData = Evo.state.appData;
     const product = getProductId(opts);
-    const isEvo75 = product === "evo75";
+    const isEvo75 = isEvo75Product(product);
+    const isEvo75_20G = product === "evo75_20g";
     const spec = Evo.getProductSpec(product);
 
     const finish = opts.finish === "plastisol" ? "plastisol" : "galv";
@@ -941,6 +958,21 @@
               qty = 0; lenMm = 0; matCost = 0; omitted = true;
               ruleTag = "Disabled (N/A)"; ruleClass = "pill-na"; wasteRule = "Disabled";
             }
+          } else if (isEvo75_20G) {
+            const g20En = epExtra.evo75_20gLathEnabled !== false;
+            displayCode = epExtra.evo75_20gLathCode || "CS190SO";
+            displayDesc = epExtra.evo75_20gLathDesc || "75mm x 0.9mm (20g)";
+            if (g20En) {
+              const ratePerM = epExtra.evo75_20gLathPricePerM !== undefined ? epExtra.evo75_20gLathPricePerM : 0.97;
+              qty = slatQty;
+              lenMm = slatQty * curtainWidthMm;
+              matCost = (lenMm / 1000) * ratePerM;
+              ruleTag = `${slatQty}×(W+80) (20g)`;
+              ruleClass = "pill-w";
+            } else {
+              qty = 0; lenMm = 0; matCost = 0; omitted = true;
+              ruleTag = "Disabled (N/A)"; ruleClass = "pill-na"; wasteRule = "Disabled";
+            }
           } else {
             const gEn = epExtra.evo75LathEnabled !== false;
             displayCode = epExtra.evo75LathCode || "CS100S0";
@@ -950,7 +982,7 @@
               qty = slatQty;
               lenMm = slatQty * curtainWidthMm;
               matCost = (lenMm / 1000) * ratePerM;
-              ruleTag = `${slatQty}×(W+80)`;
+              ruleTag = `${slatQty}×(W+80) (22g)`;
               ruleClass = "pill-w";
             } else {
               qty = 0; lenMm = 0; matCost = 0; omitted = true;
