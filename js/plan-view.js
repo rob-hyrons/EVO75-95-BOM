@@ -11,7 +11,11 @@
     const guideWidthMm = res.guideWidthMm || (isEvo75 ? 65 : 83);
     const angleThickMm = res.angleThickMm || (isEvo75 ? 3 : 5);
     const overhangSideMm = isEvo75 ? 40 : 63.5;
-    const guideCode = isEvo75 ? ((appData.extraPrices && appData.extraPrices.evo75GuideCode) || "CS502S4") : "CS954S0";
+    const guideCode = isEvo75
+      ? (res.isEvo75Wind
+          ? ((appData.extraPrices && appData.extraPrices.evo75WindGuideCode) || "CS6-0S0")
+          : ((appData.extraPrices && appData.extraPrices.evo75GuideCode) || "CS502S4"))
+      : "CS954S0";
     const angleCode = isEvo75 ? ((appData.extraPrices && appData.extraPrices.evo75AngleCode) || "CS402S4") : "CS410S4";
 
     const epSize = res.endplateRes.size;
@@ -164,7 +168,7 @@
                  L ${co} ${gMouthTop - gWall} Z"
               fill="#cbd5e1" stroke="#0f172a" stroke-width="1.2" />
         ${brushSvg}
-        <text x="${(co + gBack) / 2}" y="${guideBotY + 14}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">${guideWidthMm}mm Guide (${escapeHtml(guideCode)})</text>
+        <text x="${(co + gBack) / 2}" y="${guideBotY + 14}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#334155">${guideWidthMm}mm ${res.isEvo75Wind ? "Wind Guide" : "Guide"} (${escapeHtml(guideCode)})</text>
       `;
 
       const leg50Vis = isFolded && !isRev ? Math.min(34, offVis - epThickVis - 3) : 34;
