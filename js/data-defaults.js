@@ -9,6 +9,37 @@
   const GRID_HEIGHTS = [];
   for (let h = 2000; h <= 7000; h += 100) GRID_HEIGHTS.push(h);
 
+  Evo.PRODUCT_SPECS = {
+    evo95: {
+      id: "evo95",
+      label: "Evo 95",
+      hangDownMm: 100,
+      guideBellingMm: 30,
+      guideWidthMm: 83,
+      angleThickMm: 5,
+      curtainOverhangMm: 127, // 63.5mm each side
+      slatPitchMm: 95,
+      guideStockM: 8.0,
+      bottomRailStockM: 8.0
+    },
+    evo75: {
+      id: "evo75",
+      label: "Evo 75",
+      hangDownMm: 50,
+      guideBellingMm: 50,
+      guideWidthMm: 65,
+      angleThickMm: 3,
+      curtainOverhangMm: 80, // 40mm each side
+      slatPitchMm: 75,
+      guideStockM: 5.0,
+      bottomRailStockM: 8.0
+    }
+  };
+
+  Evo.getProductSpec = function (productId) {
+    return Evo.PRODUCT_SPECS[productId === "evo75" ? "evo75" : "evo95"];
+  };
+
   Evo.CONSTANTS = {
     MAX_WIDTH_MM: 7000,
     HANG_DOWN_MM: 100,
@@ -18,6 +49,7 @@
     CURTAIN_OVERHANG_MM: 127, // 63.5mm each side
     GALV_ANGLE_STOCK_M: 5.1,
     CHANNEL_80_STOCK_M: 8.0,
+    CHANNEL_65_STOCK_M: 5.0,
     REVEAL_ANGLE_STOCK_M: 8.0,
     GRID_WIDTHS: GRID_WIDTHS,
     GRID_HEIGHTS: GRID_HEIGHTS,
@@ -118,6 +150,7 @@
       halfBrakeCablePrice: 7.76,
       halfBrakeCableEnabled: true,
 
+      // Somfy Motor Extra Components
       somfyMotorPlateCode: "MT129M1",
       somfyMotorPlateDesc: "CSI Somfy motor plate",
       somfyMotorPlatePrice: 1.76,
@@ -162,6 +195,87 @@
       plastisolLathDesc: "95mm WM Plastisol",
       plastisolLathPricePerM: 3.15,
       plastisolLathEnabled: true,
+
+      // Evo 75 Specific Components
+      evo75LathCode: "CS100S0",
+      evo75LathDesc: "75mm 0.7mm (22g) galv solid slat (m)",
+      evo75LathPricePerM: 51.25 / 66.56,
+      evo75LathEnabled: true,
+
+      evo75PlastisolLathCode: "CS100P0",
+      evo75PlastisolLathDesc: "75mm Plastisol solid slat (m)",
+      evo75PlastisolLathPricePerM: 51.25 / 66.56,
+      evo75PlastisolLathEnabled: true,
+
+      evo75BottomRailCode: "CS301S0",
+      evo75BottomRailDesc: "T-section bottom rail (1.6mm) 8m long",
+      evo75BottomRailPricePerM: 5.80 / 2.08,
+      evo75BottomRailEnabled: true,
+
+      evo75GuideCode: "CS502S4",
+      evo75GuideDesc: "65mm Standard Channel (5m)",
+      evo75GuidePricePerM: 7.56 / 2.10,
+      evo75GuideEnabled: true,
+
+      evo75AngleCode: "CS402S4",
+      evo75AngleDesc: "75x50x3 galvanised angle (5.1m)",
+      evo75AnglePricePerM: 6.91 / 2.35,
+      evo75AngleEnabled: true,
+
+      evo75ChannelStopCode: "CS150S1",
+      evo75ChannelStopDesc: "110mm Stop for Commercial Guide (Welded)",
+      evo75ChannelStopPrice: 0.17,
+      evo75ChannelStopEnabled: true,
+
+      evo75EndlockCode: "CS200NM",
+      evo75EndlockDesc: "75mm Plastic Endlocks (Pair) - Non P/Coa",
+      evo75EndlockPrice: 0.22,
+      evo75EndlockEnabled: true,
+
+      evo75EndlockRivetCode: "WI148WS",
+      evo75EndlockRivetDesc: "4.8 x 16 x 16 Steel Rivets",
+      evo75EndlockRivetPrice: 0.04,
+      evo75EndlockRivetEnabled: true,
+
+      evo75AxleStripCode: "CS600A0",
+      evo75AxleStripDesc: "20swg axle attachment strips 400mm",
+      evo75AxleStripPrice: 0.37,
+      evo75AxleStripEnabled: true,
+
+      evo75AxleBoltCode: "WI171WS",
+      evo75AxleBoltDesc: "M8 x 10 Skt Button Head Screws ZP",
+      evo75AxleBoltPrice: 0.03,
+      evo75AxleBoltEnabled: true,
+
+      evo75PackagingCode: "CS000PK",
+      evo75PackagingDesc: "Steel Packaging (Evo 75)",
+      evo75PackagingPrice: 7.93,
+      evo75PackagingEnabled: true,
+
+      evo75ChannelNutCode: "WI092WS",
+      evo75ChannelNutDesc: "M8 nylock nut",
+      evo75ChannelNutPrice: 0.01,
+      evo75ChannelNutEnabled: true,
+
+      evo75FlangeNutCode: "WI263WS",
+      evo75FlangeNutDesc: "M8 Serrated Flange Nut Grade 8.8 pitch",
+      evo75FlangeNutPrice: 0.02,
+      evo75FlangeNutEnabled: true,
+
+      evo75FitFlyerCode: "MK250F0",
+      evo75FitFlyerDesc: "SeceuroDoor EVO QR Flyer (Fitting)",
+      evo75FitFlyerPrice: 0.08,
+      evo75FitFlyerEnabled: true,
+
+      evo75OmFlyerCode: "MK251F0",
+      evo75OmFlyerDesc: "EVO QR Flyer O&M Instructions",
+      evo75OmFlyerPrice: 0.08,
+      evo75OmFlyerEnabled: true,
+
+      evo75GripBagCode: "PK022P0",
+      evo75GripBagDesc: 'Grip Seal Bags 6" x 9"',
+      evo75GripBagPrice: 0.01,
+      evo75GripBagEnabled: true,
 
       pcCurtainCode: "PC-CURTAIN",
       pcCurtainDesc: "Powder Coating — Curtain (per m²)",
@@ -243,12 +357,43 @@
         r.ruleKey = Evo.assignRuleKey(r);
       });
     }
-    if (!data.chartsByFinish) {
-      data.chartsByFinish = { galv: null, plastisol: null };
+
+    if (!data.chartsByProduct) {
+      data.chartsByProduct = {
+        evo95: { galv: null, plastisol: null },
+        evo75: { galv: null, plastisol: null }
+      };
     }
-    if (!Array.isArray(data.endplateRanges)) {
-      data.endplateRanges = [];
+    if (!data.chartsByProduct.evo95) data.chartsByProduct.evo95 = { galv: null, plastisol: null };
+    if (!data.chartsByProduct.evo75) data.chartsByProduct.evo75 = { galv: null, plastisol: null };
+
+    if (data.chartsByFinish) {
+      if (data.chartsByFinish.galv && !data.chartsByProduct.evo95.galv) {
+        data.chartsByProduct.evo95.galv = data.chartsByFinish.galv;
+      }
+      if (data.chartsByFinish.plastisol && !data.chartsByProduct.evo95.plastisol) {
+        data.chartsByProduct.evo95.plastisol = data.chartsByFinish.plastisol;
+      }
     }
+    data.chartsByFinish = data.chartsByProduct.evo95;
+
+    if (!data.endplateRangesByProduct) {
+      data.endplateRangesByProduct = {
+        evo95: Array.isArray(data.endplateRanges) ? data.endplateRanges : [],
+        evo75: []
+      };
+    }
+    if (!Array.isArray(data.endplateRangesByProduct.evo95)) {
+      data.endplateRangesByProduct.evo95 = [];
+    }
+    if (!Array.isArray(data.endplateRangesByProduct.evo75)) {
+      data.endplateRangesByProduct.evo75 = [];
+    }
+    if (Array.isArray(data.endplateRanges) && data.endplateRanges.length && !data.endplateRangesByProduct.evo95.length) {
+      data.endplateRangesByProduct.evo95 = data.endplateRanges;
+    }
+    data.endplateRanges = data.endplateRangesByProduct.evo95;
+
     if (!Array.isArray(data.preservedSheets)) {
       data.preservedSheets = [];
     }
@@ -291,8 +436,12 @@
         { code: "SD141B4+SD141B0", axleSize: '5.5" 6swg', shaftToSuit: "SD141B4+SD141B0", desc: 'SB Shaft (5.5" 6swg / 30c)', price: 15.50, driveshaft: "30c", enabled: true }
       ],
       sbBaseShaft: { code: "SD141B0", desc: "Shaft for 1/2 RD", price: 9.82, enabled: true },
-      // Populated dynamically from the "95mm Endplate lookup" Excel tab
+      // Populated dynamically from the "End Plate Lookup" Excel tab
       endplateRanges: [],
+      endplateRangesByProduct: {
+        evo95: [],
+        evo75: []
+      },
       endplatePrices: {
         flat: {
           300: { code: "BX930S0", desc: "300mm flat endplate", thickness: 3, price: 9.45, enabled: true },
@@ -313,7 +462,11 @@
           450: { code: "CS573S0", desc: "60mm x 440mm x 48mm U-channel", lenMm: 440, price: 16.07, enabled: true }
         }
       },
-      // Populated dynamically from the "glav" & "platisol" Excel tabs
+      // Populated dynamically from the "95-Galv", "95-Plastasol", "75-Galv" Excel tabs
+      chartsByProduct: {
+        evo95: { galv: null, plastisol: null },
+        evo75: { galv: null, plastisol: null }
+      },
       chartsByFinish: {
         galv: null,
         plastisol: null
