@@ -41,11 +41,13 @@
   }
 
   function getOptions() {
+    const productEl = document.getElementById("productType");
     const motorEl = document.getElementById("motorType");
     const mfgRateEl = document.getElementById("mfgHourlyRate");
     const powderEl = document.getElementById("powderCoated");
     const isPlastisol = document.getElementById("finishPlastisol").checked;
     return {
+      product: (productEl && productEl.value === "evo75") ? "evo75" : "evo95",
       finish: isPlastisol ? "plastisol" : "galv",
       powderCoated: !!(powderEl && powderEl.checked && !isPlastisol),
       motorType: motorEl ? motorEl.value : "nrg",
@@ -63,8 +65,8 @@
     };
   }
 
-  function updateCustomInputBounds(finish, motorType) {
-    const b = Evo.getCustomBounds(finish, motorType);
+  function updateCustomInputBounds(finish, motorType, product) {
+    const b = Evo.getCustomBounds(finish, motorType, product);
     const cwEl = document.getElementById("customW");
     const chEl = document.getElementById("customH");
     if (cwEl) {
@@ -147,7 +149,7 @@
     const opts = getOptions();
     const axleSelect = document.getElementById("axleOnlyMode");
     axleSelect.classList.toggle("axle-active", opts.axleOnlyMode !== "none");
-    updateCustomInputBounds(opts.finish, opts.motorType);
+    updateCustomInputBounds(opts.finish, opts.motorType, opts.product);
 
     const wrapper = document.getElementById("matrixWrapper");
     const table = document.getElementById("matrixTable");
@@ -156,20 +158,24 @@
 
     const matrixTabBtn = document.querySelector('.tab-btn[data-tab="matrixPanel"]');
 
-    if (!Evo.hasChartDataForFinish(opts.finish, opts.motorType)) {
+    if (!Evo.hasChartDataForFinish(opts.finish, opts.motorType, opts.product)) {
       table.innerHTML = "";
       Evo.state.currentGrid = [];
       Evo.state.currentGridHeights = [];
       if (matrixTabBtn) matrixTabBtn.innerHTML = "Matrix";
 
-      const finishLabel = `${opts.finish === "plastisol" ? "PLASTISOL (platisol tab)" : "GALV (glav tab)"} — ${opts.motorType === "somfy" ? "Somfy motor" : "NRG motor"}`;
+      const prodPrefix = opts.product === "evo75" ? "75" : "95";
+      const tabLabel = opts.finish === "plastisol"
+        ? `PLASTISOL (${prodPrefix}-Plastasol / ${prodPrefix}-Plastisol tab)`
+        : `GALV (${prodPrefix}-Galv tab)`;
+      const finishLabel = `${opts.product === "evo75" ? "Evo 75" : "Evo 95"} • ${tabLabel} — ${opts.motorType === "somfy" ? "Somfy motor" : "NRG motor"}`;
       const box = document.createElement("div");
       box.className = "empty-workbook-box";
       box.innerHTML = `
         <h2>Excel Workbook Required for ${escapeHtml(finishLabel)}</h2>
         <p>
           Chart matrices (<code>NRG motor</code> / <code>Somfy motor</code>, <code>Axle</code>, <code>SB</code>) and endplate height ranges
-          (<code>95mm Endplate lookup</code>) are loaded dynamically from your Excel workbook.<br><br>
+          (<code>End Plate Lookup</code> — Col B: Evo 95, Col C: Evo 75) are loaded dynamically from your Excel workbook.<br><br>
           Click <strong>Import Excel (.xlsx)</strong> above, drag &amp; drop your <code>.xlsx</code> file anywhere on this window,
           or place it in your repository at <code>data/Securodoor-Pricing-Lookup.xlsx</code>.
         </p>
@@ -181,7 +187,7 @@
       return;
     }
 
-    const gridHeights = Evo.getMainGridHeights();
+    const gridHeights = Evo.getMainGridHeights(opts.product);
     Evo.state.currentGridHeights = gridHeights;
     if (matrixTabBtn) {
       matrixTabBtn.innerHTML = `Matrix (${C.GRID_WIDTHS.length}&times;${gridHeights.length})`;
@@ -343,7 +349,8 @@
   }
 
   function openDrawer(res) {
-    const cellKey = `${res.w}x${res.h}`;
+    const prodId = res.product || "evo95";
+    const cellKey = `${prodId}:${res.w}x${res.h}`;
     if (Evo.state.drawerState.cellKey !== cellKey) {
       Evo.state.drawerState = { cellKey, deselectedKeys: new Set(), customLines: [] };
     }
@@ -355,6 +362,13 @@
     drawer.classList.remove("hidden");
     if (wasHidden && Evo.state.fitPageActive) setTimeout(applyTableScale, 20);
 
+    const isEvo75 = prodId === "evo75";
+    const productLabel = res.productLabel || (isEvo75 ? "Evo 75" : "Evo 95");
+    const hangDownMm = res.hangDownMm !== undefined ? res.hangDownMm : (isEvo75 ? 50 : 100);
+    const guideBellingMm = res.guideBellingMm !== undefined ? res.guideBellingMm : (isEvo75 ? 50 : 30);
+    const slatPitchMm = res.slatPitchMm || (isEvo75 ? 75 : 95);
+    const overhangMm = res.productSpec ? res.productSpec.curtainOverhangMm : (isEvo75 ? 80 : 127);
+
     const ep = res.endplateRes;
     const epSummary = res.isCurtainOnly
       ? `Curtain Only (${res.slatQty} slats)`
@@ -365,33 +379,42 @@
     const axleLenLabel = Number.isInteger(res.axleLenMm) ? res.axleLenMm : res.axleLenMm.toFixed(1);
     const motorLabel = res.motorType === "somfy" ? "Somfy" : "NRG";
     const finishLabel = res.finish.toUpperCase() + (res.powderCoated ? " / Powder Coated" : "");
+    const guideLenMm = (res.effectiveH || (res.h + hangDownMm)) + guideBellingMm;
 
-    document.getElementById("drawerTitle").textContent = `Clear Opening: ${res.w} × ${res.h} mm (${finishLabel} • ${motorLabel})`;
+    document.getElementById("drawerTitle").textContent = `${productLabel} — C/O: ${res.w} × ${res.h} mm (${finishLabel} • ${motorLabel})`;
     document.getElementById("drawerSubtitle").textContent =
-      `O/All EP: ${res.overallEndplatesMm} × ${res.overallHeightMm} mm (incl. 100mm hang) • Guide: ${(res.effectiveH || res.h + 100) + 30} mm • Lath: ${res.curtainWidthMm} mm • ${epSummary}` +
+      `O/All EP: ${res.overallEndplatesMm} × ${res.overallHeightMm} mm (incl. ${hangDownMm}mm hang) • Guide: ${guideLenMm} mm • Lath: ${res.curtainWidthMm} mm • ${epSummary}` +
       (res.torqueVal ? ` • Torque: ${res.torqueVal} Nm` : "");
 
     const modeBanner = res.isPartialBuild
       ? `<div class="mode-banner"><span>Mode: ${C.AXLE_MODE_LABELS[res.axleMode]}</span><span>${res.isCurtainOnly ? "Showing curtain-only components" : "Showing axle-only components"}</span></div>`
       : "";
 
+    const endlockSummaryText = isEvo75
+      ? `${res.endlockQty} Pairs`
+      : `${res.endlockQty} + ${res.spareEndlockQty} Spare`;
+    const rivetSubText = isEvo75
+      ? `Rivets: ${res.rivetQty} + ${res.spareRivetQty} spare (4.8×16×16)`
+      : `Rivets: ${res.rivetQty + res.spareRivetQty} (4.8×10 Steel)`;
+
     let techCardsHtml = "";
     if (res.isCurtainOnly) {
-      const bottomSealLabel = opts.wirelessSafetyEdge ? "Wireless Safety Edge" : "CS100RR";
+      const bottomRailCode = isEvo75 ? "CS301S0" : "CS953S0";
+      const bottomSealLabel = opts.wirelessSafetyEdge ? " + WSE" : (isEvo75 ? "" : " + CS100RR");
       techCardsHtml = `
         <div class="stat-card">
           <div class="k">Curtain Lath (${res.curtainWidthMm} mm)</div>
-          <div class="v">${res.slatQty} Slats (95mm)</div>
-          <div class="sub">Cut width: W + 127 mm &bull; H+100: ${res.effectiveH || (res.h + 100)} mm</div>
+          <div class="v">${res.slatQty} Slats (${slatPitchMm}mm)</div>
+          <div class="sub">Cut width: W + ${overhangMm} mm &bull; H+${hangDownMm}: ${res.effectiveH || (res.h + hangDownMm)} mm</div>
         </div>
         <div class="stat-card">
           <div class="k">Endlocks &amp; Rivets</div>
-          <div class="v">${res.slatQty} + 2 Spare Endlocks</div>
-          <div class="sub">Rivets: ${(res.slatQty + 2) * 2} (4.8&times;10 Steel)</div>
+          <div class="v">${endlockSummaryText}</div>
+          <div class="sub">${rivetSubText}</div>
         </div>
         <div class="stat-card">
           <div class="k">Bottom Bar &amp; Packaging</div>
-          <div class="v">CS953S0 + ${bottomSealLabel}</div>
+          <div class="v">${bottomRailCode}${bottomSealLabel}</div>
           <div class="sub">Width: ${res.curtainWidthMm} mm &bull; Incl. Steel Packaging</div>
         </div>
       `;
@@ -405,8 +428,9 @@
       const sbCardVal = res.includeSafetyBrake
         ? (res.isAxleOnly ? res.sbName : `${res.sbName} (${res.slatQty} slats)`)
         : "SB Excluded";
+      const totalRivets = res.rivetQty + res.spareRivetQty;
       const sbCardSub = res.includeSafetyBrake
-        ? `Shaft: ${res.sbRes ? res.sbRes.shaftCode : "-"}${res.isAxleOnly ? ` • ${plateSummary}` : ` • ${plateSummary} • Rivets: ${(res.slatQty + 2) * 2}`}`
+        ? `Shaft: ${res.sbRes ? res.sbRes.shaftCode : "-"}${res.isAxleOnly ? ` • ${plateSummary}` : ` • ${plateSummary} • Rivets: ${totalRivets}`}`
         : `Safety brake & shaft excluded • ${plateSummary}`;
 
       techCardsHtml = `
@@ -418,7 +442,7 @@
         <div class="stat-card">
           <div class="k">Axle (${axleLenLabel}mm)</div>
           <div class="v">${escapeHtml(res.axleSize)} (${escapeHtml(res.axleObj ? res.axleObj.code : "-")})</div>
-          <div class="sub">Conn: ${res.connectorQty} &bull; Collars: ${res.has4InchBarrel ? res.connectorQty * 2 : "0 (>102mm)"}</div>
+          <div class="sub">Conn: ${res.connectorQty} &bull; Collars: ${!isEvo75 && res.has4InchBarrel ? res.connectorQty * 2 : (isEvo75 ? "N/A (Evo 75)" : "0 (>102mm)")}</div>
         </div>
         <div class="stat-card">
           <div class="k">${sbCardTitle}</div>
@@ -540,7 +564,7 @@
           <thead>
             <tr>
               <th>Process</th>
-              <th>Formula (95mm Industrial)</th>
+              <th>Formula (${slatPitchMm}mm Industrial)</th>
               <th class="num">Time (min)</th>
               <th class="num">Cost (&pound;)</th>
             </tr>
@@ -747,6 +771,23 @@
       });
     };
 
+    const addExtraLinear = (key, propPrefix, unitLabel, priceProp) => {
+      if (unitLabel === undefined) unitLabel = "£ / m";
+      const propName = priceProp || `${propPrefix}PricePerM`;
+      items.push({
+        key,
+        get code() { return appData.extraPrices[`${propPrefix}Code`]; },
+        get desc() { return appData.extraPrices[`${propPrefix}Desc`]; },
+        unit: unitLabel,
+        isEnabled: () => appData.extraPrices[`${propPrefix}Enabled`] !== false,
+        setEnabled: (b) => { appData.extraPrices[`${propPrefix}Enabled`] = b; },
+        setCode: (v) => { appData.extraPrices[`${propPrefix}Code`] = v; },
+        setDesc: (v) => { appData.extraPrices[`${propPrefix}Desc`] = v; },
+        get: () => appData.extraPrices[propName] || 0,
+        set: (val) => { appData.extraPrices[propName] = val; }
+      });
+    };
+
     addLinearByLen("CS950S1", 58884, "£ / m");
     items.push({
       key: "CS950P1",
@@ -761,24 +802,20 @@
       set: (val) => { appData.extraPrices.plastisolLathPricePerM = val; }
     });
 
+    // Evo 75 Linear & Curtain/Guide/Angle/Rail Components
+    addExtraLinear("CS100S0", "evo75Lath", "£ / m");
+    addExtraLinear("CS100P0", "evo75PlastisolLath", "£ / m");
+    addExtraLinear("CS301S0", "evo75BottomRail", "£ / m");
+    addExtraLinear("CS502S4", "evo75Guide", "£ / m");
+    addExtraLinear("CS402S4", "evo75Angle", "£ / m");
+
     [
       { key: "PC-CURTAIN", unit: "£ / m²", p: "pcCurtain", isPerM2: true },
       { key: "PC-BOTTOM",  unit: "£ / m",  p: "pcBottomLath" },
       { key: "PC-GUIDES",  unit: "£ / m",  p: "pcGuides" }
     ].forEach(pc => {
       const priceProp = pc.isPerM2 ? `${pc.p}PricePerM2` : `${pc.p}PricePerM`;
-      items.push({
-        key: pc.key,
-        get code() { return appData.extraPrices[`${pc.p}Code`]; },
-        get desc() { return appData.extraPrices[`${pc.p}Desc`]; },
-        unit: pc.unit,
-        isEnabled: () => appData.extraPrices[`${pc.p}Enabled`] !== false,
-        setEnabled: (b) => { appData.extraPrices[`${pc.p}Enabled`] = b; },
-        setCode: (v) => { appData.extraPrices[`${pc.p}Code`] = v; },
-        setDesc: (v) => { appData.extraPrices[`${pc.p}Desc`] = v; },
-        get: () => appData.extraPrices[priceProp],
-        set: (val) => { appData.extraPrices[priceProp] = val; }
-      });
+      addExtraLinear(pc.key, pc.p, pc.unit, priceProp);
     });
 
     addLinearByLen("CS953S0", 2103, "£ / m");
@@ -787,18 +824,7 @@
     addLinearByLen("CS955B0", 4200, "£ / m");
     addDirectPerM("CS410S4");
 
-    items.push({
-      key: "CS604S1",
-      get code() { return appData.extraPrices.revealAngleCode; },
-      get desc() { return appData.extraPrices.revealAngleDesc; },
-      unit: "£ / m",
-      isEnabled: () => appData.extraPrices.revealAngleEnabled !== false,
-      setEnabled: (b) => { appData.extraPrices.revealAngleEnabled = b; },
-      setCode: (v) => { appData.extraPrices.revealAngleCode = v; },
-      setDesc: (v) => { appData.extraPrices.revealAngleDesc = v; },
-      get: () => appData.extraPrices.revealAnglePricePerM,
-      set: (val) => { appData.extraPrices.revealAnglePricePerM = val; }
-    });
+    addExtraLinear("CS604S1", "revealAngle", "£ / m");
 
     addExtraFixed("SG124P1", "pressBolt", "£ each");
     addExtraFixed("WI053WS", "guideFixing", "£ each");
@@ -825,11 +851,26 @@
     addExtraFixed("WI091WS", "m6NylockNut", "£ each");
     addExtraFixed("WI121WS", "m6Washer", "£ each");
     addExtraFixed("WI166WS", "m6CskScrew", "£ each");
+
+    // Somfy Motor Extra Components
     addExtraFixed("MT129M1", "somfyMotorPlate", "£ each");
     addExtraFixed("MT102M1", "somfyCrownAdapter", "£ each");
     addExtraFixed("MT107M1", "somfyDriveWheel", "£ each");
     addExtraFixed("MT111M1", "somfyCrownWheel", "£ each");
     addExtraFixed("MT124M1", "somfyEndCap", "£ each");
+
+    // Evo 75 Fixed / Per-Each Components
+    addExtraFixed("CS150S1", "evo75ChannelStop", "£ each");
+    addExtraFixed("CS200NM", "evo75Endlock", "£ pair");
+    addExtraFixed("WI148WS", "evo75EndlockRivet", "£ each");
+    addExtraFixed("CS600A0", "evo75AxleStrip", "£ each");
+    addExtraFixed("WI171WS", "evo75AxleBolt", "£ each");
+    addExtraFixed("CS000PK_75", "evo75Packaging", "£ fixed");
+    addExtraFixed("WI092WS", "evo75ChannelNut", "£ each");
+    addExtraFixed("WI263WS", "evo75FlangeNut", "£ each");
+    addExtraFixed("MK250F0", "evo75FitFlyer", "£ each");
+    addExtraFixed("MK251F0", "evo75OmFlyer", "£ each");
+    addExtraFixed("PK022P0", "evo75GripBag", "£ each");
 
     addPerEach("CS958E0", ["CS958E0", "CS958E0_SPARE"], false);
     addPerEach("WI227WS", ["WI227WS", "WI227WS_SPARE"], true);
@@ -849,18 +890,7 @@
       { key: "MT162M1", unit: "£ each", p: "wseBumpers" }
     ].forEach(w => {
       const priceProp = w.isPerM ? `${w.p}PricePerM` : `${w.p}Price`;
-      items.push({
-        key: w.key,
-        get code() { return appData.extraPrices[`${w.p}Code`]; },
-        get desc() { return appData.extraPrices[`${w.p}Desc`]; },
-        unit: w.unit,
-        isEnabled: () => appData.extraPrices[`${w.p}Enabled`] !== false,
-        setEnabled: (b) => { appData.extraPrices[`${w.p}Enabled`] = b; },
-        setCode: (v) => { appData.extraPrices[`${w.p}Code`] = v; },
-        setDesc: (v) => { appData.extraPrices[`${w.p}Desc`] = v; },
-        get: () => appData.extraPrices[priceProp],
-        set: (val) => { appData.extraPrices[priceProp] = val; }
-      });
+      addExtraLinear(w.key, w.p, w.unit, priceProp);
     });
 
     const pkgRows = findRowsByKey("CS000PK");
@@ -909,22 +939,42 @@
   function renderInspectors() {
     const appData = Evo.state.appData;
 
-    // 0. Endplate Height Lookup (Loaded from Excel Col A & Col C)
+    // 0. Endplate Height Lookup (Loaded from Excel Col A, Col B = Evo 95, Col C = Evo 75)
     const rangeTable = document.getElementById("endplateRangeInspectTable");
-    if (appData.endplateRanges && appData.endplateRanges.length) {
+    const ranges95 = (appData.endplateRangesByProduct && appData.endplateRangesByProduct.evo95) || appData.endplateRanges || [];
+    const ranges75 = (appData.endplateRangesByProduct && appData.endplateRangesByProduct.evo75) || [];
+    const allEpSizes = Array.from(new Set([
+      ...ranges95.map(r => r.size),
+      ...ranges75.map(r => r.size)
+    ])).sort((a, b) => a - b);
+
+    if (allEpSizes.length) {
       rangeTable.innerHTML = `
-        <thead><tr><th>Endplate Size (mm)</th><th class="num">Min Guide/Hang Height (mm)</th><th class="num">Max Guide/Hang Height (mm)</th></tr></thead>
-        <tbody>${appData.endplateRanges.map(r => `
+        <thead>
           <tr>
-            <td><strong>${r.size} mm</strong></td>
-            <td class="num">${r.minClear}</td>
-            <td class="num">${r.maxClear}</td>
+            <th>Endplate Size (mm)</th>
+            <th class="num">Evo 95 Min Clear (mm)</th>
+            <th class="num">Evo 95 Max Clear (mm)</th>
+            <th class="num">Evo 75 Min Clear (mm)</th>
+            <th class="num">Evo 75 Max Clear (mm)</th>
           </tr>
-        `).join("")}</tbody>
+        </thead>
+        <tbody>${allEpSizes.map(sz => {
+          const r95 = ranges95.find(r => r.size === sz);
+          const r75 = ranges75.find(r => r.size === sz);
+          return `
+          <tr>
+            <td><strong>${sz} mm</strong></td>
+            <td class="num">${r95 ? r95.minClear : "-"}</td>
+            <td class="num">${r95 ? r95.maxClear : "-"}</td>
+            <td class="num">${r75 ? r75.minClear : "-"}</td>
+            <td class="num">${r75 ? r75.maxClear : "-"}</td>
+          </tr>`;
+        }).join("")}</tbody>
       `;
     } else {
       rangeTable.innerHTML = `
-        <tbody><tr><td style="color:#991b1b;font-weight:600;">Not loaded yet &mdash; import your Excel workbook containing the <code>95mm Endplate lookup</code> tab.</td></tr></tbody>
+        <tbody><tr><td style="color:#991b1b;font-weight:600;">Not loaded yet &mdash; import your Excel workbook containing the <code>End Plate Lookup</code> tab.</td></tr></tbody>
       `;
     }
 
@@ -1017,13 +1067,18 @@
       ...Object.keys(appData.endplatePrices.folded || {}).map(Number),
       ...Object.keys(appData.endplatePrices.flat || {}).map(Number),
       ...Object.keys(appData.endplatePrices.uChannel || {}).map(Number),
-      ...(appData.endplateRanges || []).map(r => r.size)
+      ...ranges95.map(r => r.size),
+      ...ranges75.map(r => r.size)
     ]);
     const epSizes = Array.from(epSizeSet).filter(n => !isNaN(n)).sort((a, b) => a - b);
     const epRowsHtml = [];
     epSizes.forEach(sz => {
-      const rangeMatch = (appData.endplateRanges || []).find(r => r.size === sz);
-      const clearTxt = rangeMatch ? `${rangeMatch.minClear} &ndash; ${rangeMatch.maxClear} mm` : "From Excel lookup";
+      const r95 = ranges95.find(r => r.size === sz);
+      const r75 = ranges75.find(r => r.size === sz);
+      const clearParts = [];
+      if (r95) clearParts.push(`95: ${r95.minClear}&ndash;${r95.maxClear}`);
+      if (r75) clearParts.push(`75: ${r75.minClear}&ndash;${r75.maxClear}`);
+      const clearTxt = clearParts.length ? clearParts.join(" | ") + " mm" : "From Excel lookup";
       const addEpRow = (catLabel, groupKey, item, dimTxt) => {
         if (!item) return;
         const en = item.enabled !== false;
@@ -1052,7 +1107,7 @@
         <tr>
           <th class="cb-col">Avail</th>
           <th>Size &amp; Type</th>
-          <th>Guide/Hang Height</th>
+          <th>Clear Opening Height</th>
           <th>Thick / Len</th>
           <th>Stock Code</th>
           <th>Description</th>
@@ -1305,7 +1360,7 @@
         })
       ]);
     });
-    Evo.downloadCSV(`roller-shutter-${opts.finish}-${opts.motorType}-${viewLabel}${modeSuffix}.csv`, rows);
+    Evo.downloadCSV(`roller-shutter-${opts.product}-${opts.finish}-${opts.motorType}-${viewLabel}${modeSuffix}.csv`, rows);
   });
 
   document.getElementById("exportSingleBomBtn").addEventListener("click", () => {
@@ -1315,6 +1370,8 @@
     const t = computeDrawerTotals();
     const opts = t.opts;
     const drawerState = Evo.state.drawerState;
+    const isEvo75 = res.product === "evo75";
+    const productLabel = res.productLabel || (isEvo75 ? "Evo 75" : "Evo 95");
     const motorLabel = res.motorType === "somfy" ? "Somfy" : "NRG";
     const finishLabel = res.finish.toUpperCase() + (res.powderCoated ? " (Powder Coated)" : "");
 
@@ -1334,9 +1391,13 @@
     ]);
 
     const axleLenLabel = Number.isInteger(res.axleLenMm) ? res.axleLenMm : res.axleLenMm.toFixed(1);
+    const endlockSummaryCsv = isEvo75
+      ? `${res.endlockQty} pairs`
+      : `${res.endlockQty} + ${res.spareEndlockQty} spare`;
+    const totalRivetsCsv = res.rivetQty + res.spareRivetQty;
     const metaRow = res.isCurtainOnly
-      ? ["Finish", finishLabel, "Motor Type", motorLabel, "Mode", C.AXLE_MODE_LABELS[res.axleMode], "Clear Opening", `${res.w}mm x ${res.h}mm`, "Curtain Width", `${res.curtainWidthMm}mm`, "Slats", res.slatQty, "Endlocks", `${res.slatQty} + 2 spare`, "Rivets", (res.slatQty + 2) * 2]
-      : ["Finish", finishLabel, "Motor Type", motorLabel, "Mode", C.AXLE_MODE_LABELS[res.axleMode], "Clear Opening", `${res.w}mm x ${res.h}mm`, "O/All Endplates", `${res.overallEndplatesMm}mm x ${res.overallHeightMm}mm`, "Motor", res.motorName, "Axle", `${res.axleSize} (${axleLenLabel}mm)`, "Safety Brake", res.includeSafetyBrake ? res.sbName : "Excluded"];
+      ? ["Product", productLabel, "Finish", finishLabel, "Motor Type", motorLabel, "Mode", C.AXLE_MODE_LABELS[res.axleMode], "Clear Opening", `${res.w}mm x ${res.h}mm`, "Curtain Width", `${res.curtainWidthMm}mm`, "Slats", res.slatQty, "Endlocks", endlockSummaryCsv, "Rivets", totalRivetsCsv]
+      : ["Product", productLabel, "Finish", finishLabel, "Motor Type", motorLabel, "Mode", C.AXLE_MODE_LABELS[res.axleMode], "Clear Opening", `${res.w}mm x ${res.h}mm`, "O/All Endplates", `${res.overallEndplatesMm}mm x ${res.overallHeightMm}mm`, "Motor", res.motorName, "Axle", `${res.axleSize} (${axleLenLabel}mm)`, "Safety Brake", res.includeSafetyBrake ? res.sbName : "Excluded"];
 
     const rows = [
       metaRow,
@@ -1353,7 +1414,7 @@
       ...mfgCsvRows,
       ["TOTAL MFG", "", res.mfgTimeMin.toFixed(2) + " min", res.mfgCost.toFixed(2)]
     ];
-    Evo.downloadCSV(`BOM-${res.finish}-${res.motorType}-${res.w}x${res.h}${res.isPartialBuild ? "-" + res.axleMode : ""}.csv`, rows);
+    Evo.downloadCSV(`BOM-${res.product || "evo95"}-${res.finish}-${res.motorType}-${res.w}x${res.h}${res.isPartialBuild ? "-" + res.axleMode : ""}.csv`, rows);
   });
 
   const fitPageBtn = document.getElementById("fitPageBtn");
@@ -1399,12 +1460,12 @@
   const customBox = document.getElementById("customSizeBox");
   const runCustomBOM = () => {
     const opts = getOptions();
-    if (!Evo.hasChartDataForFinish(opts.finish, opts.motorType)) {
+    if (!Evo.hasChartDataForFinish(opts.finish, opts.motorType, opts.product)) {
       alert("Please import your Excel workbook (.xlsx) with the chart and endplate lookup tabs first.");
       return;
     }
 
-    const bounds = Evo.getCustomBounds(opts.finish, opts.motorType);
+    const bounds = Evo.getCustomBounds(opts.finish, opts.motorType, opts.product);
     const rawW = parseFloat(document.getElementById("customW").value);
     const rawH = parseFloat(document.getElementById("customH").value);
 
@@ -1455,7 +1516,7 @@
     });
   });
 
-document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPlanViewModal);
+  document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPlanViewModal);
   const openSectionBtn = document.getElementById("openSectionViewBtn");
   if (openSectionBtn) openSectionBtn.addEventListener("click", Evo.openSectionViewModal);
 
@@ -1472,12 +1533,13 @@ document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPla
     const svg = document.getElementById(isSec ? "sectionViewSvg" : "planViewSvg");
     const selectedCell = Evo.state.selectedCell;
     if (!svg || !selectedCell) return;
+    const prod = (selectedCell.result && selectedCell.result.product) || "evo95";
     const xml = new XMLSerializer().serializeToString(svg);
     const blob = new Blob([xml], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${isSec ? "SectionView" : "PlanView"}-${selectedCell.w}x${selectedCell.h}.svg`;
+    a.download = `${isSec ? "SectionView" : "PlanView"}-${prod}-${selectedCell.w}x${selectedCell.h}.svg`;
     a.click();
     URL.revokeObjectURL(url);
   });
@@ -1502,10 +1564,16 @@ document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPla
       planModalBody.innerHTML = "";
     }
 
+    const isEvo75 = res.product === "evo75";
+    const productLabel = res.productLabel || (isEvo75 ? "Evo 75" : "Evo 95");
+    const hangDownMm = res.hangDownMm !== undefined ? res.hangDownMm : (isEvo75 ? 50 : 100);
+    const guideBellingMm = res.guideBellingMm !== undefined ? res.guideBellingMm : (isEvo75 ? 50 : 30);
+    const slatPitchMm = res.slatPitchMm || (isEvo75 ? 75 : 95);
+
     const motorLabel = res.motorType === "somfy" ? "Somfy" : "NRG";
     const finishLabel = res.finish.toUpperCase() + (res.powderCoated ? " (Powder Coated)" : "");
     const axleLenLabel = Number.isInteger(res.axleLenMm) ? res.axleLenMm : res.axleLenMm.toFixed(1);
-    const guideCutMm = (res.effectiveH || (res.h + 100)) + 30;
+    const guideCutMm = (res.effectiveH || (res.h + hangDownMm)) + guideBellingMm;
     const todayStr = new Date().toLocaleDateString("en-GB");
 
     const activeStdRows = res.lines
@@ -1558,7 +1626,7 @@ document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPla
     printSheet.innerHTML = `
       <div class="print-header">
         <div>
-          <h1>Securodoor Evo 95 — BOM &amp; Technical Drawings</h1>
+          <h1>Securodoor ${escapeHtml(productLabel)} — BOM &amp; Technical Drawings</h1>
           <div class="print-sub">
             Clear Opening: <strong>${res.w} &times; ${res.h} mm</strong> &bull;
             Finish: <strong>${escapeHtml(finishLabel)}</strong> &bull;
@@ -1574,8 +1642,8 @@ document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPla
 
       <div class="print-spec-grid">
         <div class="print-spec-box"><div class="k">Overall Endplates</div><div class="v">${res.overallEndplatesMm} &times; ${res.overallHeightMm} mm</div></div>
-        <div class="print-spec-box"><div class="k">Guide Cut (H+100+30)</div><div class="v">${guideCutMm} mm</div></div>
-        <div class="print-spec-box"><div class="k">Curtain (95mm)</div><div class="v">${res.slatQty} slats @ ${res.curtainWidthMm} mm</div></div>
+        <div class="print-spec-box"><div class="k">Guide Cut (H+${hangDownMm}+${guideBellingMm})</div><div class="v">${guideCutMm} mm</div></div>
+        <div class="print-spec-box"><div class="k">Curtain (${slatPitchMm}mm)</div><div class="v">${res.slatQty} slats @ ${res.curtainWidthMm} mm</div></div>
         <div class="print-spec-box"><div class="k">Endplate Setup</div><div class="v">${escapeHtml(epSpecText)}</div></div>
         <div class="print-spec-box"><div class="k">Motor</div><div class="v">${escapeHtml(res.motorName)}</div></div>
         <div class="print-spec-box"><div class="k">Axle Cut</div><div class="v">${escapeHtml(res.axleSize)} @ ${axleLenLabel} mm</div></div>
@@ -1635,7 +1703,7 @@ document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPla
         </tfoot>
       </table>
 
-      <div class="print-section-title">Manufacturing Time &amp; Cost Breakdown (95mm Industrial)</div>
+      <div class="print-section-title">Manufacturing Time &amp; Cost Breakdown (${slatPitchMm}mm Industrial)</div>
       <table class="print-table">
         <thead>
           <tr>
@@ -1663,14 +1731,14 @@ document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPla
           <div class="print-drawing-wrap plan">${Evo.buildPlanViewSVG(res)}</div>
         </div>
         <div class="print-drawing-block">
-          <h2>Section View Drawing &mdash; Clear Opening ${res.h} mm + 100 mm Hang Down + ${ep.size} mm Endplate</h2>
+          <h2>Section View Drawing &mdash; Clear Opening ${res.h} mm + ${hangDownMm} mm Hang Down + ${ep.size} mm Endplate</h2>
           <div class="print-drawing-wrap section">${Evo.buildSectionViewSVG(res)}</div>
         </div>
       </div>
     `;
 
     const prevTitle = document.title;
-    document.title = `BOM-${res.w}x${res.h}-${res.finish}-${res.motorType}`;
+    document.title = `BOM-${res.product || "evo95"}-${res.w}x${res.h}-${res.finish}-${res.motorType}`;
     const cleanup = () => {
       document.title = prevTitle;
       printSheet.innerHTML = "";
@@ -1683,7 +1751,6 @@ document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPla
   if (printBomPdfBtn) {
     printBomPdfBtn.addEventListener("click", printSelectedBomPdf);
   }
-  
 
   function handleImportedFile(file) {
     Evo.parseExcelFile(file, name => {
@@ -1747,7 +1814,7 @@ document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPla
     renderMatrix();
   });
 
-  ["motorType", "powderCoated", "revealLeft", "revealRight", "wirelessSafetyEdge", "axleOnlyMode", "marginPct", "discountPct", "mfgHourlyRate"].forEach(id => {
+  ["productType", "motorType", "powderCoated", "revealLeft", "revealRight", "wirelessSafetyEdge", "axleOnlyMode", "marginPct", "discountPct", "mfgHourlyRate"].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener("change", renderMatrix);
@@ -1799,18 +1866,21 @@ document.getElementById("openPlanViewBtn").addEventListener("click", Evo.openPla
     } else {
       const ep = res.endplateRes;
       const opts = getOptions();
+      const isEvo75 = res.product === "evo75";
+      const productLabel = res.productLabel || (isEvo75 ? "Evo 75" : "Evo 95");
       const motorLabel = res.motorType === "somfy" ? "Somfy" : "NRG";
       const finishLabel = res.finish.toUpperCase() + (res.powderCoated ? " / PC" : "");
       const modeLine = res.isPartialBuild ? `<div>Mode: <strong>${C.AXLE_MODE_LABELS[res.axleMode]}</strong></div>` : "";
       const axleLenLabel = Number.isInteger(res.axleLenMm) ? res.axleLenMm : res.axleLenMm.toFixed(1);
+      const endlockTip = isEvo75 ? `${res.endlockQty} pairs` : `${res.endlockQty}+${res.spareEndlockQty}`;
       const detailLines = res.isCurtainOnly
-        ? `<div>Lath: <strong>${res.slatQty} slats</strong> @ ${res.curtainWidthMm} mm &bull; Endlocks: <strong>${res.slatQty}+2</strong></div>
-           <div>Incl. Bottom Lath, ${opts.wirelessSafetyEdge ? "Wireless Safety Edge" : "Weather Seal"}, Rivets, Rocker Switch &amp; Steel Packaging</div>`
+        ? `<div>Lath: <strong>${res.slatQty} slats</strong> @ ${res.curtainWidthMm} mm &bull; Endlocks: <strong>${endlockTip}</strong></div>
+           <div>Incl. Bottom Rail, ${opts.wirelessSafetyEdge ? "Wireless Safety Edge" : (isEvo75 ? "No Rubber" : "Weather Seal")}, Rivets, Rocker Switch &amp; Steel Packaging</div>`
         : `<div>Motor (${motorLabel}): <strong>${escapeHtml(res.motorName)}</strong> &bull; SB: <strong>${escapeHtml(res.includeSafetyBrake ? res.sbName : "Excluded")}</strong></div>
-           <div>Axle: <strong>${escapeHtml(res.axleSize)}</strong> @ ${axleLenLabel} mm ${res.has4InchBarrel ? "(4\" collars)" : "(no collars)"}</div>
+           <div>Axle: <strong>${escapeHtml(res.axleSize)}</strong> @ ${axleLenLabel} mm ${!isEvo75 && res.has4InchBarrel ? "(4\" collars)" : (isEvo75 ? "(no collars)" : "(no collars)")}</div>
            <div>${res.includeEndplates ? `EP: <strong>${ep.size}mm</strong> (L:${ep.left.offsetMm}/${ep.left.style}, R:${ep.right.offsetMm}/${ep.right.style})` : "Endplates: <strong>Excluded</strong>"}${!res.isAxleOnly ? ` &bull; Lath: <strong>${res.slatQty} slats</strong> @ ${res.curtainWidthMm} mm` : ""}</div>`;
       tooltip.innerHTML = `
-        <div class="tt-title">C/O: ${res.w} &times; ${res.h} mm (${finishLabel} &bull; O/All EP: ${res.overallEndplatesMm} &times; ${res.overallHeightMm})</div>
+        <div class="tt-title">${escapeHtml(productLabel)} • C/O: ${res.w} &times; ${res.h} mm (${finishLabel} &bull; O/All EP: ${res.overallEndplatesMm} &times; ${res.overallHeightMm})</div>
         ${modeLine}
         <div class="tt-price">
           BOM: ${fmtGBP(res.bomCost, false)} &bull; Net: ${fmtGBP(res.netCost, false)} &bull; Retail: ${fmtGBP(res.retailPrice, false)}
