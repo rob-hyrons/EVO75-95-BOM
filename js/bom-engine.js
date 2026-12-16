@@ -1435,6 +1435,7 @@
           "Somfy Motor (1)"
         );
       }
+      
 if (!isSomfyMotor && motorIs230Plus) {
         const is350Motor = motorTorqueMax >= 350 || norm(motorNameRaw).includes("350") || norm(motorNameRaw).includes("300");
         const tierPrefix = is350Motor ? "ellard350" : "ellard230";
