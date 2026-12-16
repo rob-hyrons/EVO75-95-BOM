@@ -384,7 +384,7 @@
     const hangDownMm = res.hangDownMm !== undefined ? res.hangDownMm : (isEvo75 ? 50 : 100);
     const guideBellingMm = res.guideBellingMm !== undefined ? res.guideBellingMm : (isEvo75 ? 50 : 30);
     const slatPitchMm = res.slatPitchMm || (isEvo75 ? 75 : 95);
-    const overhangMm = res.productSpec ? res.productSpec.curtainOverhangMm : (isEvo75 ? 80 : 127);
+    const overhangMm = res.productSpec ? res.productSpec.curtainOverhangMm : (isEvo75 ? 80 : 109);
 
     const ep = res.endplateRes;
     const epSummary = res.isCurtainOnly
