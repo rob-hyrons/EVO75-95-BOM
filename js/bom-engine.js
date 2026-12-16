@@ -1435,6 +1435,32 @@
           "Somfy Motor (1)"
         );
       }
+if (!isSomfyMotor && motorIs230Plus) {
+        const is350Motor = motorTorqueMax >= 350 || norm(motorNameRaw).includes("350") || norm(motorNameRaw).includes("300");
+        const tierPrefix = is350Motor ? "ellard350" : "ellard230";
+        const tierLabel = is350Motor ? "350Nm" : "230Nm";
+        const axN = norm(axleSizeRaw);
+
+        let axleSuffix = null;
+        if (axN.includes("102") && axN.includes("1.5")) axleSuffix = "Axle4_16";
+        else if (axN.includes("102"))                    axleSuffix = "Axle4_10";
+        else if (axN.includes("127"))                    axleSuffix = "Axle5_10";
+        else if (axN.includes("139"))                    axleSuffix = "Axle55";
+        else if (axN.includes("168"))                    axleSuffix = "Axle66";
+
+        if (axleSuffix) {
+          const pKey = `${tierPrefix}${axleSuffix}`;
+          addFixedFixingLine(
+            epExtra[`${pKey}Enabled`] !== false,
+            epExtra[`${pKey}Code`],
+            epExtra[`${pKey}Desc`],
+            1,
+            epExtra[`${pKey}Price`] || 0,
+            `${tierLabel} + ${axleSizeRaw} (1)`
+          );
+        }
+      }
+      
 
       if (includeSafetyBrake && sbRes && sbRes.sb && sbRes.sbEnabled) {
         if (endplateRes.isHalfBrake) {
