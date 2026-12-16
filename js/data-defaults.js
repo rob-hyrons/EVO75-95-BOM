@@ -190,6 +190,59 @@
       somfyEndCapDesc: "end cap for motor LT50",
       somfyEndCapPrice: 0.39,
       somfyEndCapEnabled: true,
+      
+// Ellard 230Nm / 350Nm Motor Adaptor Sets & 158mm Wheels (by Axle)
+      
+      ellard230Axle4_16Code: "MT925M3",
+      ellard230Axle4_16Desc: 'Ellard Adaptor Set for 4" 16swg 230Nm',
+      ellard230Axle4_16Price: 7.89,
+      ellard230Axle4_16Enabled: true,
+
+      ellard230Axle4_10Code: "MT928M2",
+      ellard230Axle4_10Desc: 'Ellard Adaptor Set for 4" 10 swg 230Nm',
+      ellard230Axle4_10Price: 18.41,
+      ellard230Axle4_10Enabled: true,
+
+      ellard230Axle5_10Code: "MT926M3",
+      ellard230Axle5_10Desc: 'Ellard Adaptor Set for 5" 10swg 230Nm',
+      ellard230Axle5_10Price: 9.19,
+      ellard230Axle5_10Enabled: true,
+
+      ellard230Axle55Code: "MT928M1",
+      ellard230Axle55Desc: 'Ellard Adaptor Set 5.5" 6swg 230Nm',
+      ellard230Axle55Price: 10.68,
+      ellard230Axle55Enabled: true,
+
+      ellard230Axle66Code: "MT158D1",
+      ellard230Axle66Desc: '158mm Drive wheel (6 & 5/8" 6swg)',
+      ellard230Axle66Price: 130.00,
+      ellard230Axle66Enabled: true,
+
+      ellard350Axle4_16Code: "MT927M5",
+      ellard350Axle4_16Desc: 'Ellard Adaptor Set for 4" 16swg 350Nm',
+      ellard350Axle4_16Price: 17.87,
+      ellard350Axle4_16Enabled: true,
+
+      ellard350Axle4_10Code: "MT928M3",
+      ellard350Axle4_10Desc: 'Ell Adaptor Set for 4" 10 swg 300/350nM',
+      ellard350Axle4_10Price: 9.32,
+      ellard350Axle4_10Enabled: true,
+
+      ellard350Axle5_10Code: "MT927M3",
+      ellard350Axle5_10Desc: 'Ellard Adaptor Set for 5" 10swg 350Nm',
+      ellard350Axle5_10Price: 9.76,
+      ellard350Axle5_10Enabled: true,
+
+      ellard350Axle55Code: "MT927M4",
+      ellard350Axle55Desc: 'Ellard Adaptor Set for 5.5" 6swg 350Nm',
+      ellard350Axle55Price: 18.96,
+      ellard350Axle55Enabled: true,
+
+      ellard350Axle66Code: "MT158C1",
+      ellard350Axle66Desc: '158mm Crown wheel (6 & 5/8" 6swg)',
+      ellard350Axle66Price: 209.94,
+      ellard350Axle66Enabled: true,
+      
 
       m6NylockNutCode: "WI091WS",
       m6NylockNutDesc: "M6 nylock nut",
