@@ -10,7 +10,7 @@
     const slatPitchMm = res.slatPitchMm || (isEvo75 ? 75 : 95);
     const guideWidthMm = res.guideWidthMm || (isEvo75 ? 65 : 83);
     const angleThickMm = res.angleThickMm || (isEvo75 ? 3 : 5);
-    const overhangSideMm = isEvo75 ? 40 : 63.5;
+    const overhangSideMm = isEvo75 ? 40 : 54.5;
     const guideCode = isEvo75
       ? (res.isEvo75Wind
           ? ((appData.extraPrices && appData.extraPrices.evo75WindGuideCode) || "CS6-0S0")
