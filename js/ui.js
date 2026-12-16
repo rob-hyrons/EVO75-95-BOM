@@ -878,6 +878,18 @@
     addExtraFixed("MT107M1", "somfyDriveWheel", "£ each");
     addExtraFixed("MT111M1", "somfyCrownWheel", "£ each");
     addExtraFixed("MT124M1", "somfyEndCap", "£ each");
+    
+    // Ellard 230Nm / 350Nm Motor Adaptor Sets & 158mm Wheels
+    addExtraFixed("MT925M3", "ellard230Axle4_16", "£ each");
+    addExtraFixed("MT928M2", "ellard230Axle4_10", "£ each");
+    addExtraFixed("MT926M3", "ellard230Axle5_10", "£ each");
+    addExtraFixed("MT928M1", "ellard230Axle55", "£ each");
+    addExtraFixed("MT158D1", "ellard230Axle66", "£ each");
+    addExtraFixed("MT927M5", "ellard350Axle4_16", "£ each");
+    addExtraFixed("MT928M3", "ellard350Axle4_10", "£ each");
+    addExtraFixed("MT927M3", "ellard350Axle5_10", "£ each");
+    addExtraFixed("MT927M4", "ellard350Axle55", "£ each");
+    addExtraFixed("MT158C1", "ellard350Axle66", "£ each");
 
     // Evo 75 Fixed / Per-Each Components
     addExtraFixed("CS150S1", "evo75ChannelStop", "£ each");
