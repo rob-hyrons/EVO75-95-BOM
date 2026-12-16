@@ -29,7 +29,7 @@
       guideBellingMm: 30,
       guideWidthMm: 83,
       angleThickMm: 5,
-      curtainOverhangMm: 127, // 63.5mm each side
+      curtainOverhangMm: 109, // 54.5mm each side
       slatPitchMm: 95,
       guideStockM: 8.0,
       bottomRailStockM: 8.0
@@ -56,7 +56,7 @@
     GUIDE_BELLING_MM: 30,
     GUIDE_WIDTH_MM: 83,
     ANGLE_THICK_MM: 5,
-    CURTAIN_OVERHANG_MM: 127, // 63.5mm each side
+    CURTAIN_OVERHANG_MM: 109, // 54.5mm each side
     GALV_ANGLE_STOCK_M: 5.1,
     CHANNEL_80_STOCK_M: 8.0,
     CHANNEL_65_STOCK_M: 5.0,
