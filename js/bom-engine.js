@@ -907,7 +907,7 @@
         rowTypeClass = "wh-row";
         lenMm = curtainWidthMm;
         matCost = (lenMm / 1000) * r.cost;
-        ruleTag = "W+127 (Slat)";
+        ruleTag = "W+109 (Slat)";
         ruleClass = "pill-w";
       } else if (rk === "CS410S4") {
         rowTypeClass = "wh-row";
@@ -998,7 +998,7 @@
             qty = slatQty;
             lenMm = slatQty * curtainWidthMm;
             matCost = (lenMm / 1000) * ratePerM;
-            ruleTag = `${slatQty}×(W+127) Plastisol`;
+            ruleTag = `${slatQty}×(W+109) Plastisol`;
             ruleClass = "pill-w";
           } else {
             qty = 0;
@@ -1015,7 +1015,7 @@
           qty = slatQty;
           lenMm = slatQty * curtainWidthMm;
           matCost = (lenMm / 1000) * ratePerM;
-          ruleTag = `${slatQty}×(W+127)`;
+          ruleTag = `${slatQty}×(W+109)`;
           ruleClass = "pill-w";
         }
       } else if (rk === "CS953S0") {
@@ -1043,7 +1043,7 @@
           lenMm = curtainWidthMm;
           matCost = (lenMm / 1000) * ratePerM;
           waste = opts.includeWaste ? (r.waste || 0) * (lenMm / baseLen) : 0;
-          ruleTag = "W+127 (Slat)";
+          ruleTag = "W+109 (Slat)";
           ruleClass = "pill-w";
           wasteRule = opts.includeWaste ? "BOM prop." : "Disabled";
         }
@@ -1343,7 +1343,7 @@
         matCost: wseRubCost,
         waste: 0,
         lineTotal: wseRubCost,
-        ruleTag: wseRubEn ? (isEvo75 ? "W+80 (Bottom Rail)" : "W+127 (Bottom Slat)") : "Disabled (N/A)",
+        ruleTag: wseRubEn ? (isEvo75 ? "W+80 (Bottom Rail)" : "W+109 (Bottom Slat)") : "Disabled (N/A)",
         ruleClass: wseRubEn ? "pill-w" : "pill-na",
         wasteRule: wseRubEn ? "No waste" : "Disabled",
         omitted: !wseRubEn,
